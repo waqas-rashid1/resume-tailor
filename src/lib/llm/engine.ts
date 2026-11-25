@@ -74,13 +74,14 @@ function buildPrompt(resume: TailoredResume, ats: AtsResult): string {
     bullets: r.bullets,
   }));
 
-  return `You polish a resume for a job description. Soft honesty rules:
-- Keep every employer, job title, and date EXACTLY as given.
+  return `You polish resume wording for a job description. Soft honesty rules:
+- Keep every employer, job title, location, and date EXACTLY as given.
 - Do NOT invent employers, degrees, or employment dates.
-- You MAY rephrase bullets and summary using JD vocabulary.
-- You MAY reorder/add skill labels from the JD gaps list (candidate asserts knowledge).
-- Return ONLY valid JSON matching this schema:
-{"summary":"string","skills":["string"],"experience":[{"index":0,"bullets":["string"]}]}
+- Keep bullet count similar; preserve "Technologies Used" lines.
+- Prefer JD vocabulary in bullets/summary only.
+- Keep skill category structure (Languages, Frameworks, etc.).
+- Return ONLY valid JSON:
+{"summary":"string","skillGroups":[{"category":"Languages","items":["Python"]}],"experience":[{"index":0,"bullets":["string"]}]}
 
 JD keyword gaps: ${ats.gaps
     .slice(0, 15)
@@ -95,7 +96,7 @@ Current resume JSON:
 ${JSON.stringify(
   {
     summary: resume.summary,
-    skills: resume.skills,
+    skillGroups: resume.skillGroups,
     experience: experiencePayload,
   },
   null,

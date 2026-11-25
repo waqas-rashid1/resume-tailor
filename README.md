@@ -14,10 +14,11 @@ Paste your resume and a job description. Get a version tailored to that role —
 2. Paste your current resume.
 3. Paste the job description.
 4. Click **Analyze & tailor**.
-5. Check the match score, keyword gaps, and before/after view.
-6. Copy Markdown, download a `.md` file, or use **Print / PDF**.
+5. Check the match score, keyword gaps, and Jake-style before/after view.
+6. **Copy / download `.tex`** (Jake’s Resume LaTeX) → open in [Overleaf](https://www.overleaf.com) for a clean PDF.
+7. Or use **Print / PDF preview** from the on-page Jake layout.
 
-Optional: turn on **on-device AI polish** (works best in Chrome or Edge with WebGPU). Your resume stays in the browser.
+Optional: turn on **on-device AI polish** (Chrome/Edge + WebGPU). Your resume stays in the browser.
 
 ---
 

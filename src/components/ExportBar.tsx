@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { downloadLatex, resumeToJakeLatex } from "@/lib/export/latex";
 import {
   copyText,
   downloadMarkdown,
@@ -18,10 +19,15 @@ export function ExportBar({ tailored, onSaved }: Props) {
 
   if (!tailored) return null;
 
+  const tex = resumeToJakeLatex(tailored);
   const md = resumeToMarkdown(tailored);
+  const slug = (tailored.contact.name || "resume")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-");
+
   const flash = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 2000);
+    window.setTimeout(() => setToast(null), 2200);
   };
 
   return (
@@ -30,31 +36,38 @@ export function ExportBar({ tailored, onSaved }: Props) {
         type="button"
         className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
         onClick={async () => {
-          const ok = await copyText(md);
-          flash(ok ? "Markdown copied" : "Copy failed");
+          const ok = await copyText(tex);
+          flash(ok ? "Jake’s Resume .tex copied" : "Copy failed");
         }}
       >
-        Copy Markdown
+        Copy LaTeX (.tex)
       </button>
       <button
         type="button"
         className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
         onClick={() => {
-          const slug = (tailored.contact.name || "resume")
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-");
-          downloadMarkdown(`${slug}-tailored.md`, md);
-          flash("Download started");
+          downloadLatex(`${slug}-jake-resume.tex`, tex);
+          flash("Downloaded .tex — open in Overleaf");
         }}
       >
-        Download .md
+        Download .tex
       </button>
       <button
         type="button"
         className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
         onClick={() => window.print()}
       >
-        Print / PDF
+        Print / PDF preview
+      </button>
+      <button
+        type="button"
+        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
+        onClick={() => {
+          downloadMarkdown(`${slug}-tailored.md`, md);
+          flash("Markdown downloaded");
+        }}
+      >
+        Download .md
       </button>
       <button
         type="button"

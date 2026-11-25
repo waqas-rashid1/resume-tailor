@@ -2,7 +2,9 @@ import type { ParsedResume, TailoredResume } from "@/lib/types/resume";
 
 function contactLine(resume: ParsedResume): string {
   const c = resume.contact;
-  const bits = [c.email, c.phone, c.location, ...c.links].filter(Boolean);
+  const bits = [c.email, c.phone, c.location, c.title, ...c.links].filter(
+    Boolean,
+  );
   return bits.join(" · ");
 }
 
@@ -19,30 +21,15 @@ export function resumeToMarkdown(resume: ParsedResume | TailoredResume): string 
     lines.push("");
   }
 
-  if (resume.skills.length) {
-    lines.push("## Skills");
-    lines.push(resume.skills.join(" · "));
-    lines.push("");
-  }
-
   if (resume.experience.length) {
     lines.push("## Experience");
     for (const role of resume.experience) {
-      const header = [role.title, role.company].filter(Boolean).join(" — ");
-      lines.push(`### ${header || role.rawHeader || "Role"}`);
-      if (role.dates) lines.push(`*${role.dates}*`);
+      lines.push(`### ${role.title || role.rawHeader || "Role"}`);
+      const meta = [role.company, role.location, role.dates]
+        .filter(Boolean)
+        .join(" · ");
+      if (meta) lines.push(`*${meta}*`);
       for (const b of role.bullets) lines.push(`- ${b}`);
-      lines.push("");
-    }
-  }
-
-  if (resume.education.length) {
-    lines.push("## Education");
-    for (const edu of resume.education) {
-      lines.push(`### ${edu.school || "Education"}`);
-      if (edu.degree) lines.push(edu.degree);
-      if (edu.dates) lines.push(`*${edu.dates}*`);
-      for (const d of edu.details) lines.push(`- ${d}`);
       lines.push("");
     }
   }
@@ -50,6 +37,31 @@ export function resumeToMarkdown(resume: ParsedResume | TailoredResume): string 
   for (const section of resume.otherSections) {
     lines.push(`## ${section.heading}`);
     lines.push(section.body.trim());
+    lines.push("");
+  }
+
+  if (resume.education.length) {
+    lines.push("## Education");
+    for (const edu of resume.education) {
+      lines.push(`### ${edu.school || edu.degree || "Education"}`);
+      if (edu.degree) lines.push(edu.degree);
+      const meta = [edu.location, edu.dates].filter(Boolean).join(" · ");
+      if (meta) lines.push(`*${meta}*`);
+      for (const d of edu.details) lines.push(`- ${d}`);
+      lines.push("");
+    }
+  }
+
+  if (resume.skillGroups.length) {
+    lines.push("## Technical Skills");
+    for (const g of resume.skillGroups) {
+      const label = g.category || "Skills";
+      lines.push(`- **${label}:** ${g.items.join(", ")}`);
+    }
+    lines.push("");
+  } else if (resume.skills.length) {
+    lines.push("## Skills");
+    lines.push(resume.skills.join(", "));
     lines.push("");
   }
 

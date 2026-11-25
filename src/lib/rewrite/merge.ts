@@ -1,8 +1,22 @@
-import type { LlmPatch, TailoredResume } from "@/lib/types/resume";
+import type { LlmPatch, SkillGroup, TailoredResume } from "@/lib/types/resume";
+
+function flattenGroups(groups: SkillGroup[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const g of groups) {
+    for (const item of g.items) {
+      const key = item.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+}
 
 /**
  * Safely apply LLM JSON patches. Never invent employers/titles/dates —
- * only summary, skills order/content, and bullet wording for existing roles.
+ * only summary, skills, and bullet wording for existing roles.
  */
 export function applyLlmPatch(
   resume: TailoredResume,
@@ -12,6 +26,10 @@ export function applyLlmPatch(
     ...resume,
     contact: { ...resume.contact, links: [...resume.contact.links] },
     skills: [...resume.skills],
+    skillGroups: resume.skillGroups.map((g) => ({
+      category: g.category,
+      items: [...g.items],
+    })),
     experience: resume.experience.map((r) => ({
       ...r,
       bullets: [...r.bullets],
@@ -29,12 +47,29 @@ export function applyLlmPatch(
     next.summary = patch.summary.trim();
   }
 
-  if (Array.isArray(patch.skills) && patch.skills.length) {
+  if (Array.isArray(patch.skillGroups) && patch.skillGroups.length) {
+    next.skillGroups = patch.skillGroups
+      .map((g) => ({
+        category: String(g.category ?? "").trim(),
+        items: (g.items ?? [])
+          .map((s) => String(s).trim())
+          .filter((s) => s.length > 0 && s.length < 80)
+          .slice(0, 30),
+      }))
+      .filter((g) => g.items.length);
+    next.skills = flattenGroups(next.skillGroups);
+  } else if (Array.isArray(patch.skills) && patch.skills.length) {
     const cleaned = patch.skills
       .map((s) => String(s).trim())
       .filter((s) => s.length > 0 && s.length < 80)
       .slice(0, 40);
-    if (cleaned.length) next.skills = cleaned;
+    if (cleaned.length) {
+      // Keep categories; refresh flat list only when groups absent
+      if (!next.skillGroups.length) {
+        next.skillGroups = [{ category: "Technical Skills", items: cleaned }];
+      }
+      next.skills = cleaned;
+    }
   }
 
   if (Array.isArray(patch.experience)) {
@@ -48,7 +83,6 @@ export function applyLlmPatch(
       }
       if (!Array.isArray(item.bullets) || !item.bullets.length) continue;
       const role = next.experience[item.index];
-      // Keep bullet count roughly similar; allow modest expansion
       const max = Math.max(role.bullets.length, 2) + 2;
       role.bullets = item.bullets
         .map((b) => String(b).trim())
@@ -63,13 +97,11 @@ export function applyLlmPatch(
 
 export function parseLlmJson(raw: string): LlmPatch | null {
   const trimmed = raw.trim();
-  // Extract first JSON object if model wrapped it in markdown/prose
   const start = trimmed.indexOf("{");
   const end = trimmed.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
   try {
-    const parsed = JSON.parse(trimmed.slice(start, end + 1)) as LlmPatch;
-    return parsed;
+    return JSON.parse(trimmed.slice(start, end + 1)) as LlmPatch;
   } catch {
     return null;
   }

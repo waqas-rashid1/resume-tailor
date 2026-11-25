@@ -3,6 +3,7 @@ export type ContactInfo = {
   email?: string;
   phone?: string;
   location?: string;
+  title?: string;
   links: string[];
   raw: string;
 };
@@ -10,6 +11,7 @@ export type ContactInfo = {
 export type ExperienceRole = {
   title: string;
   company: string;
+  location: string;
   dates: string;
   bullets: string[];
   rawHeader: string;
@@ -18,14 +20,22 @@ export type ExperienceRole = {
 export type EducationEntry = {
   school: string;
   degree: string;
+  location: string;
   dates: string;
   details: string[];
   raw: string;
 };
 
+export type SkillGroup = {
+  category: string;
+  items: string[];
+};
+
 export type ParsedResume = {
   contact: ContactInfo;
   summary: string;
+  skillGroups: SkillGroup[];
+  /** Flat skill list for ATS scoring */
   skills: string[];
   experience: ExperienceRole[];
   education: EducationEntry[];
@@ -54,6 +64,7 @@ export type TailoredResume = ParsedResume & {
 export type LlmPatch = {
   summary?: string;
   skills?: string[];
+  skillGroups?: SkillGroup[];
   experience?: { index: number; bullets: string[] }[];
 };
 

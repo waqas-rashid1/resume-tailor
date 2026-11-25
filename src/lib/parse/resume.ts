@@ -3,6 +3,7 @@ import type {
   EducationEntry,
   ExperienceRole,
   ParsedResume,
+  SkillGroup,
 } from "@/lib/types/resume";
 
 const SECTION_ALIASES: Record<string, string> = {
@@ -31,16 +32,17 @@ const SECTION_ALIASES: Record<string, string> = {
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const PHONE_RE =
   /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3}[\s.-]?\d{4}/;
-const URL_RE = /https?:\/\/[^\s)]+|www\.[^\s)]+|linkedin\.com\/[^\s)]+|github\.com\/[^\s)]+/gi;
+const URL_RE =
+  /https?:\/\/[^\s)|]+|www\.[^\s)|]+|linkedin\.com\/[^\s)|]+|github\.com\/[^\s)|]+/gi;
 const DATE_RANGE_RE =
   /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4})\s*[-–—to]+\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4}|Present|Current|Now)/i;
+const DATE_ONLY_RE = new RegExp(`^${DATE_RANGE_RE.source}$`, "i");
 
 function normalizeHeading(line: string): string | null {
   const trimmed = line.trim().replace(/[:：]+$/, "");
   if (!trimmed) return null;
   const lower = trimmed.toLowerCase();
   if (SECTION_ALIASES[lower]) return SECTION_ALIASES[lower];
-  // ALL CAPS short headings
   if (
     trimmed.length <= 40 &&
     trimmed === trimmed.toUpperCase() &&
@@ -49,10 +51,9 @@ function normalizeHeading(line: string): string | null {
   ) {
     return SECTION_ALIASES[lower] ?? lower;
   }
-  // Title Case short headings ending with optional colon
   if (
     trimmed.length <= 40 &&
-    /^[A-Z][A-Za-z &/]+$/.test(trimmed) &&
+    /^[A-Z][A-Za-z0-9 &/]+$/.test(trimmed) &&
     SECTION_ALIASES[lower]
   ) {
     return SECTION_ALIASES[lower];
@@ -60,21 +61,55 @@ function normalizeHeading(line: string): string | null {
   return null;
 }
 
-function splitSkills(body: string): string[] {
-  const parts = body
-    .split(/[\n,•·|/]+/)
-    .map((s) => s.replace(/^[-*]\s*/, "").trim())
-    .filter((s) => s.length > 1 && s.length < 60);
-  // de-dupe case-insensitively
+function flattenSkills(groups: SkillGroup[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const p of parts) {
-    const key = p.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(p);
+  for (const g of groups) {
+    for (const item of g.items) {
+      const key = item.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
   }
   return out;
+}
+
+function parseSkillGroups(body: string): SkillGroup[] {
+  const lines = body
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const groups: SkillGroup[] = [];
+
+  for (const line of lines) {
+    const cleaned = line.replace(/^[-*•●▪]\s*/, "");
+    const catMatch = cleaned.match(/^([^:]{2,40}):\s*(.+)$/);
+    if (catMatch) {
+      const category = catMatch[1].trim();
+      const items = catMatch[2]
+        .split(/[,|•·]/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+      if (items.length) groups.push({ category, items });
+      continue;
+    }
+
+    const items = cleaned
+      .split(/[,|•·]/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 1 && s.length < 60);
+    if (!items.length) continue;
+    const last = groups[groups.length - 1];
+    if (last && !last.category) {
+      last.items.push(...items);
+    } else {
+      groups.push({ category: "", items });
+    }
+  }
+
+  return groups;
 }
 
 function parseContact(headerBlock: string): ContactInfo {
@@ -87,66 +122,231 @@ function parseContact(headerBlock: string): ContactInfo {
   const email = joined.match(EMAIL_RE)?.[0];
   const phone = joined.match(PHONE_RE)?.[0];
   const links = Array.from(joined.matchAll(URL_RE)).map((m) => m[0]);
-  const locationLine = lines.find(
-    (l) =>
-      !EMAIL_RE.test(l) &&
-      !PHONE_RE.test(l) &&
-      !URL_RE.test(l) &&
-      l !== name &&
-      /[A-Za-z]/.test(l) &&
-      l.length < 80,
-  );
+
+  let title: string | undefined;
+  let location: string | undefined;
+
+  for (const line of lines.slice(1)) {
+    if (EMAIL_RE.test(line) || PHONE_RE.test(line) || URL_RE.test(line)) {
+      // contact meta line — may also contain a title after separators
+      const parts = line
+        .split(/\s*[|·•]\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      for (const p of parts) {
+        if (EMAIL_RE.test(p) || PHONE_RE.test(p) || URL_RE.test(p)) continue;
+        if (/engineer|developer|specialist|manager|scientist|analyst/i.test(p)) {
+          title = p;
+        } else if (!location && p.length < 60) {
+          location = p;
+        }
+      }
+      continue;
+    }
+    if (!title && /engineer|developer|specialist|manager|scientist|analyst/i.test(line)) {
+      title = line;
+    } else if (!location && line.length < 80) {
+      location = line;
+    }
+  }
+
   return {
     name,
     email,
     phone,
-    location: locationLine,
+    location,
+    title,
     links: [...new Set(links)],
     raw: headerBlock.trim(),
   };
 }
 
+function isBullet(line: string): boolean {
+  return /^[-*•●▪]/.test(line) || /^\d+\.\s+/.test(line);
+}
+
+function stripBullet(line: string): string {
+  return line.replace(/^[-*•●▪]\s*/, "").replace(/^\d+\.\s+/, "").trim();
+}
+
+function isDateOnlyLine(line: string): boolean {
+  return DATE_ONLY_RE.test(line.trim());
+}
+
+function looksLikeCompanyLine(line: string): boolean {
+  if (isBullet(line) || isDateOnlyLine(line)) return false;
+  if (line.endsWith(".")) return false;
+  if (/^technologies used/i.test(line)) return false;
+  // "Company, City" or "Company, Remote"
+  if (/,/.test(line) && line.length < 80) return true;
+  if (/remote|lahore|karachi|islamabad|london|new york|san francisco/i.test(line))
+    return true;
+  if (line.length < 50 && !/\s{2,}/.test(line)) return true;
+  return false;
+}
+
+function splitCompanyLocation(line: string): { company: string; location: string } {
+  const parts = line.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return {
+      company: parts[0],
+      location: parts.slice(1).join(", "),
+    };
+  }
+  return { company: line, location: "" };
+}
+
 function parseExperience(body: string): ExperienceRole[] {
-  const lines = body.split("\n").map((l) => l.trimEnd());
+  const rawLines = body.split("\n").map((l) => l.trimEnd());
+  // Soft-join wrapped lines that continue mid-sentence (no bullet, lowercase start or hyphen end)
+  const lines: string[] = [];
+  for (const raw of rawLines) {
+    const line = raw.trim();
+    if (!line) {
+      lines.push("");
+      continue;
+    }
+    const prev = lines[lines.length - 1];
+    if (
+      prev &&
+      prev !== "" &&
+      !isBullet(line) &&
+      !isDateOnlyLine(line) &&
+      !isBullet(prev) &&
+      !isDateOnlyLine(prev) &&
+      !DATE_RANGE_RE.test(line) &&
+      (prev.endsWith("-") ||
+        prev.endsWith(",") ||
+        (/[a-z,]$/.test(prev) && /^[a-z]/.test(line)))
+    ) {
+      lines[lines.length - 1] = `${prev.replace(/-$/, "")}${prev.endsWith("-") ? "" : " "}${line}`;
+      continue;
+    }
+    // Continue a bullet onto next non-bullet wrap
+    if (
+      prev &&
+      isBullet(prev) &&
+      !isBullet(line) &&
+      !isDateOnlyLine(line) &&
+      !looksLikeNewRoleTitle(line, rawLines) &&
+      (/^[a-z]/.test(line) || prev.endsWith("-") || prev.endsWith(","))
+    ) {
+      lines[lines.length - 1] = `${prev.replace(/-$/, "")}${prev.endsWith("-") ? "" : " "}${line}`;
+      continue;
+    }
+    lines.push(line);
+  }
+
   const roles: ExperienceRole[] = [];
   let current: ExperienceRole | null = null;
+  let expectingCompany = false;
 
   const flush = () => {
-    if (current) roles.push(current);
+    if (current) {
+      // Drop duplicate date-only bullets accidentally captured
+      current.bullets = current.bullets.filter(
+        (b) => !isDateOnlyLine(b) && b.toLowerCase() !== current!.dates.toLowerCase(),
+      );
+      roles.push(current);
+    }
     current = null;
+    expectingCompany = false;
   };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (!line) continue;
 
-    const isBullet = /^[-*•●▪]/.test(line) || /^\d+\.\s+/.test(line);
-    const dateMatch = line.match(DATE_RANGE_RE);
-    const looksLikeHeader =
-      !isBullet &&
-      (dateMatch ||
-        / at | @ |\|/.test(line) ||
-        (line.length < 100 && /[A-Z]/.test(line) && !line.endsWith(".")));
+    if (isDateOnlyLine(line)) {
+      if (current && !current.dates) {
+        current.dates = line;
+        expectingCompany = !current.company;
+      } else if (current && current.dates && !current.company) {
+        // stray duplicate date — ignore
+      } else if (!current) {
+        // date before title (rare) — hold in a stub
+        current = {
+          title: "",
+          company: "",
+          location: "",
+          dates: line,
+          bullets: [],
+          rawHeader: line,
+        };
+      }
+      continue;
+    }
 
-    if (looksLikeHeader && !isBullet) {
+    if (isBullet(line) || /^technologies used/i.test(line)) {
+      if (!current) {
+        current = {
+          title: "Experience",
+          company: "",
+          location: "",
+          dates: "",
+          bullets: [],
+          rawHeader: "",
+        };
+      }
+      current.bullets.push(stripBullet(line));
+      expectingCompany = false;
+      continue;
+    }
+
+    if (expectingCompany && current && !current.company && looksLikeCompanyLine(line)) {
+      const { company, location } = splitCompanyLocation(line);
+      current.company = company;
+      current.location = location;
+      expectingCompany = false;
+      continue;
+    }
+
+    if (current && !current.company && !current.bullets.length && looksLikeCompanyLine(line)) {
+      const { company, location } = splitCompanyLocation(line);
+      current.company = company;
+      current.location = location;
+      expectingCompany = false;
+      continue;
+    }
+
+    // New role title
+    if (looksLikeNewRoleTitle(line, lines.slice(i))) {
       flush();
       let title = line;
       let company = "";
-      const dates = dateMatch ? dateMatch[0] : "";
-      const cleaned = dates ? line.replace(dates, "").trim() : line;
-      const parts = cleaned
-        .split(/\s+[|@]\s+|\s+[-–—]\s+|\s+at\s+/i)
+      let location = "";
+      let dates = "";
+
+      const inlineDate = line.match(DATE_RANGE_RE);
+      if (inlineDate) {
+        dates = inlineDate[0];
+        title = line.replace(inlineDate[0], "").replace(/[|·•\-–—]+$/g, "").trim();
+      }
+
+      // Title | Company or Title — Company
+      const parts = title
+        .split(/\s+[|]\s+|\s+[·•]\s+/)
         .map((p) => p.trim())
         .filter(Boolean);
-      if (parts.length >= 2) {
+      if (parts.length >= 2 && !DATE_RANGE_RE.test(parts[1])) {
         title = parts[0];
-        company = parts.slice(1).join(" — ");
-      } else if (parts.length === 1) {
-        title = parts[0];
+        const cl = splitCompanyLocation(parts.slice(1).join(", "));
+        company = cl.company;
+        location = cl.location;
       }
+
+      const next = lines[i + 1]?.trim() ?? "";
+      if (!dates && next && isDateOnlyLine(next)) {
+        dates = next;
+        expectingCompany = true;
+      } else if (!company) {
+        expectingCompany = true;
+      }
+
       current = {
         title,
         company,
+        location,
         dates,
         bullets: [],
         rawHeader: line,
@@ -154,44 +354,116 @@ function parseExperience(body: string): ExperienceRole[] {
       continue;
     }
 
-    if (!current) {
-      current = {
-        title: "Experience",
-        company: "",
-        dates: "",
-        bullets: [],
-        rawHeader: "",
-      };
+    // Continuation of last bullet
+    if (current?.bullets.length) {
+      current.bullets[current.bullets.length - 1] += ` ${line}`;
+      continue;
     }
 
-    const bullet = line.replace(/^[-*•●▪]\s*/, "").replace(/^\d+\.\s+/, "");
-    if (bullet) current.bullets.push(bullet);
+    if (!current) {
+      current = {
+        title: line,
+        company: "",
+        location: "",
+        dates: "",
+        bullets: [],
+        rawHeader: line,
+      };
+      expectingCompany = true;
+    }
   }
+
   flush();
-  return roles;
+  return roles.filter((r) => r.title || r.company || r.bullets.length);
+}
+
+function looksLikeNewRoleTitle(line: string, upcoming: string[]): boolean {
+  if (!line || isBullet(line) || isDateOnlyLine(line)) return false;
+  if (/^technologies used/i.test(line)) return false;
+  if (line.length > 90) return false;
+  if (line.endsWith(".") && line.length > 40) return false;
+
+  const next = upcoming.find((l, idx) => idx > 0 && l.trim())?.trim() ?? "";
+  // Classic Jake/stack layout: Title \n Dates \n Company
+  if (next && isDateOnlyLine(next)) return true;
+  // Title with inline dates
+  if (DATE_RANGE_RE.test(line) && line.length < 100) return true;
+  // Job-title-ish words
+  if (
+    /engineer|developer|specialist|manager|analyst|architect|intern|consultant|evaluator|lead|scientist|director/i.test(
+      line,
+    ) &&
+    line.length < 80
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function parseEducation(body: string): EducationEntry[] {
-  const chunks = body
-    .split(/\n{2,}/)
-    .map((c) => c.trim())
+  const lines = body
+    .split("\n")
+    .map((l) => l.trim())
     .filter(Boolean);
-  if (chunks.length === 0 && body.trim()) chunks.push(body.trim());
 
-  return chunks.map((chunk) => {
-    const lines = chunk
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const dateMatch = chunk.match(DATE_RANGE_RE);
-    return {
-      school: lines[0] ?? "",
-      degree: lines[1] ?? "",
-      dates: dateMatch?.[0] ?? "",
-      details: lines.slice(2),
-      raw: chunk,
-    };
-  });
+  const entries: EducationEntry[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const dateMatch = line.match(DATE_RANGE_RE);
+    // "MS Computer Science (2020 – 2022)"
+    if (dateMatch && /bachelor|master|bs|ms|ba|phd|b\.|m\.|degree|science|arts/i.test(line)) {
+      const degree = line.replace(dateMatch[0], "").replace(/[()]/g, "").trim();
+      const school = lines[i + 1] && !DATE_ONLY_RE.test(lines[i + 1]) ? lines[i + 1] : "";
+      const location = "";
+      if (school.includes(",")) {
+        const parts = school.split(",").map((p) => p.trim());
+        entries.push({
+          school: parts[0],
+          degree,
+          location: parts.slice(1).join(", "),
+          dates: dateMatch[0],
+          details: [],
+          raw: `${line}\n${school}`,
+        });
+        i += school ? 2 : 1;
+        // skip duplicate date line
+        while (i < lines.length && isDateOnlyLine(lines[i])) i++;
+        continue;
+      }
+      entries.push({
+        school,
+        degree,
+        location,
+        dates: dateMatch[0],
+        details: [],
+        raw: line,
+      });
+      i += school ? 2 : 1;
+      while (i < lines.length && isDateOnlyLine(lines[i])) i++;
+      continue;
+    }
+
+    // School first
+    const schoolLine = line;
+    const next = lines[i + 1] ?? "";
+    const nextDate = next.match(DATE_RANGE_RE);
+    entries.push({
+      school: schoolLine.split(",")[0].trim(),
+      degree: next && !isDateOnlyLine(next) && !nextDate ? next : "",
+      location: schoolLine.includes(",")
+        ? schoolLine.split(",").slice(1).join(",").trim()
+        : "",
+      dates: nextDate?.[0] ?? "",
+      details: [],
+      raw: line,
+    });
+    i += 1;
+    if (next && !isDateOnlyLine(next)) i += 1;
+    while (i < lines.length && isDateOnlyLine(lines[i])) i++;
+  }
+
+  return entries.filter((e) => e.school || e.degree);
 }
 
 export function parseResume(text: string): ParsedResume {
@@ -206,26 +478,25 @@ export function parseResume(text: string): ParsedResume {
 
   for (const line of lines) {
     const headingKey = normalizeHeading(line);
-    if (headingKey && line.trim().length <= 40) {
+    if (headingKey && line.trim().length <= 48) {
       seenSection = true;
       if (current) sections.push(current);
       current = { key: headingKey, heading: line.trim(), lines: [] };
       continue;
     }
-    if (!seenSection) {
-      headerLines.push(line);
-    } else if (current) {
-      current.lines.push(line);
-    }
+    if (!seenSection) headerLines.push(line);
+    else if (current) current.lines.push(line);
   }
   if (current) sections.push(current);
 
-  // If no sections detected, treat whole body as experience-ish free text
   if (sections.length === 0) {
-    const contact = parseContact(headerLines.slice(0, 4).join("\n") || normalized.slice(0, 200));
+    const contact = parseContact(
+      headerLines.slice(0, 4).join("\n") || normalized.slice(0, 200),
+    );
     return {
       contact,
       summary: "",
+      skillGroups: [],
       skills: [],
       experience: parseExperience(normalized),
       education: [],
@@ -234,9 +505,11 @@ export function parseResume(text: string): ParsedResume {
     };
   }
 
-  const contact = parseContact(headerLines.join("\n") || sections[0]?.lines.slice(0, 3).join("\n") || "");
+  const contact = parseContact(
+    headerLines.join("\n") || sections[0]?.lines.slice(0, 3).join("\n") || "",
+  );
   let summary = "";
-  let skills: string[] = [];
+  let skillGroups: SkillGroup[] = [];
   let experience: ExperienceRole[] = [];
   let education: EducationEntry[] = [];
   const otherSections: { heading: string; body: string }[] = [];
@@ -245,10 +518,10 @@ export function parseResume(text: string): ParsedResume {
     const body = section.lines.join("\n").trim();
     switch (section.key) {
       case "summary":
-        summary = body;
+        summary = body.replace(/\s+/g, " ").trim();
         break;
       case "skills":
-        skills = splitSkills(body);
+        skillGroups = parseSkillGroups(body);
         break;
       case "experience":
         experience = parseExperience(body);
@@ -264,7 +537,8 @@ export function parseResume(text: string): ParsedResume {
   return {
     contact,
     summary,
-    skills,
+    skillGroups,
+    skills: flattenSkills(skillGroups),
     experience,
     education,
     otherSections,

@@ -23,17 +23,26 @@ export function PastePanel({
           value={resumeText}
           onChange={(e) => onResumeChange(e.target.value)}
           placeholder={`Jane Doe
-jane@email.com · City · linkedin.com/in/jane
+jane@email.com · +1-555-0100 · Software Engineer
 
 SUMMARY
-Software engineer with...
+Software engineer focused on backend systems.
 
 SKILLS
-TypeScript, React, Node.js...
+Languages: Python, TypeScript, SQL
+Frameworks: FastAPI, Django, React
+Tools: Docker, Git, AWS
 
 EXPERIENCE
-Software Engineer — Acme · Jan 2022 - Present
-- Built ...
+Software Engineer
+Jan 2022 – Present
+Acme, Remote
+- Built REST APIs with FastAPI and PostgreSQL
+Technologies Used: Python, FastAPI, Docker
+
+EDUCATION
+BS Computer Science (2018 – 2022)
+State University, City
 `}
           className="min-h-64 flex-1 resize-y rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 font-mono text-sm leading-relaxed text-[var(--foreground)] outline-none ring-[var(--accent)] placeholder:text-[var(--muted)] focus:ring-2"
         />

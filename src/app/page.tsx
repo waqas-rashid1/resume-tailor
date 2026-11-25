@@ -11,6 +11,7 @@ import { ScoreCard } from "@/components/ScoreCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { extractKeywords } from "@/lib/ats/keywords";
 import { scoreResume } from "@/lib/ats/score";
+import { resumeToJakeLatex } from "@/lib/export/latex";
 import { resumeToMarkdown } from "@/lib/export/markdown";
 import {
   detectWebGpu,
@@ -189,9 +190,18 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/70 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-[var(--muted)]">
-            Roles and dates stay yours. Wording follows the job description —
-            skills may be surfaced from the JD when you assert you know them.
-            Everything runs in your browser.
+            Output uses{" "}
+            <a
+              className="underline decoration-[var(--accent)] underline-offset-2"
+              href="https://github.com/jakegut/resume"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Jake’s Resume
+            </a>{" "}
+            LaTeX layout (sb2nov-based). Roles and dates stay yours. Download the
+            .tex file and compile on Overleaf for a crisp PDF. Everything runs in
+            your browser — no AI APIs.
           </p>
         </section>
 
@@ -243,14 +253,24 @@ export default function HomePage() {
         <BeforeAfter original={original} tailored={tailored} />
 
         {tailored && (
-          <details className="no-print rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-            <summary className="cursor-pointer text-sm font-medium">
-              Markdown preview
-            </summary>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-[var(--muted)]">
-              {resumeToMarkdown(tailored)}
-            </pre>
-          </details>
+          <div className="no-print grid gap-3">
+            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4" open>
+              <summary className="cursor-pointer text-sm font-medium">
+                Jake’s Resume LaTeX (.tex)
+              </summary>
+              <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-[var(--muted)]">
+                {resumeToJakeLatex(tailored)}
+              </pre>
+            </details>
+            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+              <summary className="cursor-pointer text-sm font-medium">
+                Markdown preview
+              </summary>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-[var(--muted)]">
+                {resumeToMarkdown(tailored)}
+              </pre>
+            </details>
+          </div>
         )}
       </main>
 

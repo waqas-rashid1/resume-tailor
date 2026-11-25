@@ -2,6 +2,7 @@ import type {
   AtsResult,
   KeywordHit,
   ParsedResume,
+  SkillGroup,
   TailoredResume,
 } from "@/lib/types/resume";
 
@@ -29,6 +30,10 @@ function cloneResume(resume: ParsedResume): TailoredResume {
     ...resume,
     contact: { ...resume.contact, links: [...resume.contact.links] },
     skills: [...resume.skills],
+    skillGroups: resume.skillGroups.map((g) => ({
+      category: g.category,
+      items: [...g.items],
+    })),
     experience: resume.experience.map((r) => ({
       ...r,
       bullets: [...r.bullets],
@@ -47,179 +52,143 @@ function skillKey(s: string): string {
   return s.toLowerCase().replace(/\.js$/i, "").replace(/\s+/g, " ").trim();
 }
 
-function reorderSkills(
-  skills: string[],
+function flattenGroups(groups: SkillGroup[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const g of groups) {
+    for (const item of g.items) {
+      const key = skillKey(item);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+function reorderSkillGroups(
+  groups: SkillGroup[],
   matched: KeywordHit[],
   gaps: KeywordHit[],
-): { skills: string[]; highlighted: string[]; added: string[] } {
+): { groups: SkillGroup[]; highlighted: string[]; added: string[] } {
   const matchedTerms = matched
     .filter((k) => k.category === "skill" || k.category === "tool")
     .map((k) => k.term);
 
-  const existingKeys = new Set(skills.map(skillKey));
   const highlighted: string[] = [];
-  const front: string[] = [];
-  const rest: string[] = [];
-
-  for (const skill of skills) {
-    const key = skillKey(skill);
-    const isMatch = matchedTerms.some(
-      (t) => key.includes(skillKey(t)) || skillKey(t).includes(key),
-    );
-    if (isMatch) {
-      front.push(skill);
-      highlighted.push(skill);
-    } else {
-      rest.push(skill);
+  const nextGroups = groups.map((g) => {
+    const front: string[] = [];
+    const rest: string[] = [];
+    for (const item of g.items) {
+      const key = skillKey(item);
+      const isMatch = matchedTerms.some(
+        (t) => key.includes(skillKey(t)) || skillKey(t).includes(key),
+      );
+      if (isMatch) {
+        front.push(item);
+        highlighted.push(item);
+      } else {
+        rest.push(item);
+      }
     }
-  }
+    return { category: g.category, items: [...front, ...rest] };
+  });
 
-  // Soft honesty: surface gap skills the user asserts they know (from JD tools/skills)
+  const existing = new Set(flattenGroups(nextGroups).map(skillKey));
   const added: string[] = [];
   for (const gap of gaps) {
     if (gap.category !== "skill" && gap.category !== "tool") continue;
-    if (gap.weight < 2) continue;
+    if (gap.weight < 2.2) continue;
     const display =
       gap.term.length <= 3
         ? gap.term.toUpperCase()
         : gap.term.replace(/\b\w/g, (c) => c.toUpperCase());
     const key = skillKey(gap.term);
-    if (existingKeys.has(key)) continue;
-    if ([...existingKeys].some((e) => e.includes(key) || key.includes(e))) continue;
+    if (existing.has(key)) continue;
+    if ([...existing].some((e) => e.includes(key) || key.includes(e))) continue;
     added.push(display);
-    existingKeys.add(key);
-    if (added.length >= 8) break;
+    existing.add(key);
+    if (added.length >= 5) break;
   }
 
-  const merged = [...front, ...added, ...rest];
-  highlighted.push(...added);
-  return { skills: merged, highlighted, added };
-}
-
-function injectKeywordsIntoBullet(
-  bullet: string,
-  keywords: KeywordHit[],
-): string {
-  let result = bullet;
-  const lower = bullet.toLowerCase();
-
-  for (const kw of keywords) {
-    if (kw.category === "seniority") continue;
-    const term = kw.term;
-    if (lower.includes(term.toLowerCase())) continue;
-
-    // Synonym swap if a synonym already appears
-    const syns = SYNONYMS[term.toLowerCase()] ?? [];
-    let swapped = false;
-    for (const syn of syns) {
-      if (syn.toLowerCase() === term.toLowerCase()) continue;
-      const re = new RegExp(`\\b${escapeRegExp(syn)}\\b`, "i");
-      if (re.test(result)) {
-        // Prefer JD phrasing
-        const preferred =
-          term.length <= 3
-            ? term.toUpperCase()
-            : term.replace(/\b\w/g, (c) => c.toUpperCase());
-        result = result.replace(re, preferred);
-        swapped = true;
-        break;
-      }
+  if (added.length) {
+    const target =
+      nextGroups.find((g) => /ai|llm|ml|python|language|technical/i.test(g.category)) ??
+      nextGroups[0];
+    if (target) {
+      target.items = [...added, ...target.items];
+    } else {
+      nextGroups.push({ category: "Additional", items: added });
     }
-    if (swapped) continue;
+    highlighted.push(...added);
   }
 
-  // Light weave: if bullet mentions building/developing and JD has a matching tool gap-ish term already related
-  return result;
+  return { groups: nextGroups, highlighted, added };
 }
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function rewriteBullets(
-  resume: TailoredResume,
-  ats: AtsResult,
-): void {
-  const priority = [
-    ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
-    ...ats.gaps.filter((k) => k.category === "skill" || k.category === "tool").slice(0, 5),
-  ];
+function polishBullet(bullet: string, keywords: KeywordHit[]): string {
+  if (/^technologies used/i.test(bullet)) return bullet;
+  let result = bullet;
+  const lower = bullet.toLowerCase();
 
-  for (const role of resume.experience) {
-    role.bullets = role.bullets.map((b) => {
-      let next = injectKeywordsIntoBullet(b, priority);
-      // Prefer strong action verbs from JD when bullet starts weakly
-      const jdVerb = ats.keywords.find((k) => k.category === "verb");
-      if (jdVerb && /^(helped|worked on|responsible for|participated)/i.test(next)) {
-        const verb =
-          jdVerb.term.charAt(0).toUpperCase() + jdVerb.term.slice(1).replace(/ed$/, "");
-        next = next.replace(
-          /^(helped|worked on|responsible for|participated(?: in)?)\s+/i,
-          `${verb} `,
-        );
+  for (const kw of keywords) {
+    if (kw.category === "seniority" || kw.category === "verb") continue;
+    const term = kw.term;
+    if (lower.includes(term.toLowerCase())) continue;
+    const syns = SYNONYMS[term.toLowerCase()] ?? [];
+    for (const syn of syns) {
+      if (syn.toLowerCase() === term.toLowerCase()) continue;
+      const re = new RegExp(`\\b${escapeRegExp(syn)}\\b`, "i");
+      if (re.test(result)) {
+        const preferred =
+          term.length <= 3
+            ? term.toUpperCase()
+            : term.replace(/\b\w/g, (c) => c.toUpperCase());
+        result = result.replace(re, preferred);
+        break;
       }
-      return next;
-    });
+    }
+  }
+  return result;
+}
 
-    // Reorder bullets: those mentioning matched keywords first
-    role.bullets.sort((a, b) => {
-      const score = (text: string) =>
-        ats.matched.reduce(
-          (s, k) => (text.toLowerCase().includes(k.term.toLowerCase()) ? s + k.weight : s),
-          0,
-        );
-      return score(b) - score(a);
-    });
+function rewriteBullets(resume: TailoredResume, ats: AtsResult): void {
+  const priority = ats.matched.filter(
+    (k) => k.category === "skill" || k.category === "tool",
+  );
+  for (const role of resume.experience) {
+    role.bullets = role.bullets.map((b) => polishBullet(b, priority));
   }
 }
 
-function rewriteSummary(
-  resume: TailoredResume,
-  ats: AtsResult,
-): void {
-  const topSkills = [
-    ...resume.highlightedSkills.slice(0, 6),
-    ...ats.matched
-      .filter((k) => k.category === "skill" || k.category === "tool")
-      .map((k) => k.term)
-      .slice(0, 6),
-  ];
-  const uniqueSkills = [...new Set(topSkills.map((s) => s.trim()).filter(Boolean))].slice(
-    0,
-    6,
-  );
-
-  const seniority =
-    ats.keywords.find((k) => k.category === "seniority")?.term ?? "experienced";
-
-  const titleHint =
-    resume.experience[0]?.title ||
-    ats.keywords.find((k) => k.category === "domain")?.term ||
-    "professional";
-
-  const focus = uniqueSkills.length
-    ? uniqueSkills.join(", ")
-    : "the technologies and responsibilities highlighted in the role";
-
-  if (!resume.summary.trim()) {
-    resume.summary = `${capitalize(seniority)} ${titleHint} with hands-on experience across ${focus}. Proven track record delivering results aligned with the job’s priorities while keeping impact measurable.`;
-    resume.notes.push("Generated a summary from your experience + JD themes.");
+function lightTouchSummary(resume: TailoredResume, ats: AtsResult): void {
+  const original = resume.summary.trim();
+  if (!original) {
+    // Jake's template usually has no summary — leave empty unless user had one
     return;
   }
 
-  // Lead with JD overlap while keeping original substance
-  const original = resume.summary.trim().replace(/\s+/g, " ");
-  const lead = `${capitalize(seniority)} professional focused on ${focus}.`;
-  if (original.toLowerCase().startsWith(lead.toLowerCase().slice(0, 20))) {
+  const missing = ats.gaps
+    .filter((g) => g.category === "skill" || g.category === "tool")
+    .slice(0, 3)
+    .map((g) => g.term);
+  if (!missing.length) {
     resume.summary = original;
-  } else {
-    resume.summary = `${lead} ${original}`;
+    return;
   }
-}
 
-function capitalize(s: string): string {
-  if (!s) return s;
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  // Only append a short focus clause if keywords are absent from summary
+  const lower = original.toLowerCase();
+  const toAdd = missing.filter((m) => !lower.includes(m.toLowerCase()));
+  if (!toAdd.length) {
+    resume.summary = original;
+    return;
+  }
+  resume.summary = `${original.replace(/\.$/, "")}; experienced with ${toAdd.join(", ")}.`;
 }
 
 export function tailorWithRules(
@@ -228,31 +197,36 @@ export function tailorWithRules(
 ): TailoredResume {
   const tailored = cloneResume(resume);
 
-  const { skills, highlighted, added } = reorderSkills(
-    tailored.skills,
+  const { groups, highlighted, added } = reorderSkillGroups(
+    tailored.skillGroups,
     ats.matched,
     ats.gaps,
   );
-  tailored.skills = skills;
+  tailored.skillGroups = groups;
+  tailored.skills = flattenGroups(groups);
   tailored.highlightedSkills = highlighted;
   if (added.length) {
     tailored.notes.push(
-      `Surfaced JD skills you may want to keep (asserted knowledge): ${added.join(", ")}.`,
+      `Surfaced JD skills (asserted knowledge): ${added.join(", ")}.`,
     );
   }
 
-  rewriteSummary(tailored, ats);
+  lightTouchSummary(tailored, ats);
   rewriteBullets(tailored, ats);
 
   const remainingGaps = ats.gaps
     .filter((g) => g.category === "skill" || g.category === "tool")
-    .slice(0, 10)
+    .slice(0, 8)
     .map((g) => g.term);
   if (remainingGaps.length) {
     tailored.notes.push(
       `Still underrepresented vs JD (review manually): ${remainingGaps.join(", ")}.`,
     );
   }
+
+  tailored.notes.push(
+    "Formatted with Jake’s Resume layout — download .tex for Overleaf/LaTeX PDF.",
+  );
 
   return tailored;
 }
