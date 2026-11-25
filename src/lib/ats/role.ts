@@ -5,11 +5,15 @@ export function extractTargetRole(jdText: string): string | null {
 
   const patterns = [
     /(?:job\s*title|position|role)\s*[:\-–—]\s*([^\n|]{4,80})/i,
+    /about the role:\s*as (?:an?\s+)?([A-Za-z0-9][^\n,]{3,70}?)(?:,|\s+you\b)/i,
+    /as (?:an?\s+)?([A-Za-z][A-Za-z0-9 /&+-]{3,60}?),\s+you will/i,
     /looking for (?:experienced\s+)?([A-Za-z0-9][^\n.,]{3,70}?)(?:\s+for\s+a|\s+with\s|\.|$)/i,
     /hiring (?:an?\s+|our\s+)?([^\n.]{4,70})/i,
     /we\s+are\s+(?:hiring|looking\s+for)\s+(?:an?\s+|our\s+)?([^\n.]{4,80})/i,
     /seeking\s+(?:an?\s+)?([^\n.]{4,70})/i,
     /\b((?:\d+[Dd]\s+)?Data\s+Annotators?)\b/i,
+    /\b(Technical Support Specialists?)\b/i,
+    /\b(Customer Support Specialists?)\b/i,
     /\b((?:\d+[Dd]\s+)?Annotators?)\b/i,
     /^#{1,3}\s*([^\n]{4,80})$/m,
   ];
@@ -22,18 +26,23 @@ export function extractTargetRole(jdText: string): string | null {
     }
   }
 
-  // Prefer lines that look like role titles (broader than engineer-only)
-  for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean).slice(0, 20)) {
-    if (line.length > 70 || line.length < 6) continue;
+  // First short line often is the job title (Motive-style posts)
+  const firstLines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  for (const line of firstLines) {
+    if (line.length > 60 || line.length < 6) continue;
     if (
-      /https?:|@|requirements|responsibilities|about\s+us|description|overview|schedule|format/i.test(
+      /https?:|@|requirements|responsibilities|about\s+(us|the\s+role)|description|overview|who we are|what you|location|pakistan|remote/i.test(
         line,
       )
     ) {
       continue;
     }
     if (
-      /engineer|developer|specialist|manager|analyst|architect|scientist|evaluator|lead|annotator|annotation|labeler|labeller|coordinator|operator/i.test(
+      /engineer|developer|specialist|manager|analyst|architect|scientist|evaluator|lead|annotator|annotation|labeler|labeller|coordinator|operator|support|associate/i.test(
         line,
       )
     ) {
@@ -53,13 +62,11 @@ function cleanTitle(raw: string): string | null {
     .replace(/^(experienced|an|a|our)\s+/i, "")
     .replace(/[,:]+$/, "")
     .trim();
-  // Drop trailing fluff
   t = t.replace(/\s+(for a remote project|to join.*)$/i, "").trim();
   if (t.length < 4 || t.length > 70) return null;
   if (t === t.toUpperCase() && t.length > 4) {
     t = t.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   }
-  // Normalize "3d" -> "3D"
   t = t.replace(/\b3d\b/gi, "3D");
   return t;
 }
@@ -68,6 +75,11 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
   const themes: string[] = [];
   const lower = jdText.toLowerCase();
   const bank = [
+    ["technical support", "technical customer support"],
+    ["customer support", "customer support operations"],
+    ["live chat", "live chat support"],
+    ["support hotline", "voice/hotline support"],
+    ["email", "email support"],
     ["3d annotation", "3D data annotation"],
     ["data annotation", "AI data annotation"],
     ["data labeling", "AI data labeling"],
@@ -75,16 +87,10 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
     ["annotat", "annotation quality and precision"],
     ["llm evaluation", "LLM evaluation"],
     ["benchmark", "AI benchmarking"],
-    ["agent", "AI agents"],
+    ["troubleshoot", "technical troubleshooting"],
     ["fastapi", "FastAPI services"],
     ["django", "Django backends"],
     ["python", "Python engineering"],
-    ["docker", "containerized workflows"],
-    ["ci/cd", "CI/CD automation"],
-    ["microservices", "microservices"],
-    ["rest api", "REST APIs"],
-    ["prompt", "prompt engineering"],
-    ["customer support", "customer support operations"],
     ["quality", "quality and accuracy standards"],
   ];
   for (const [needle, label] of bank) {
@@ -96,6 +102,7 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
 
 export type JdDomain =
   | "annotation"
+  | "support"
   | "evaluation"
   | "backend"
   | "fullstack"
@@ -104,9 +111,16 @@ export type JdDomain =
 export function detectJdDomain(jdText: string): JdDomain {
   const t = jdText.toLowerCase();
   if (/annotat|labeling|labelling|cognic|data label/.test(t)) return "annotation";
+  if (
+    /technical support|customer support|help\s*desk|support specialist|inbound inquir|live chat|support hotline|support email|voice support|chat and voice/.test(
+      t,
+    )
+  ) {
+    return "support";
+  }
   if (/benchmark|llm evaluation|model evaluation|swe-bench|terminal bench/.test(t))
     return "evaluation";
-  if (/fastapi|django|backend|api|microservice/.test(t)) return "backend";
+  if (/fastapi|django|backend engineer|microservices|rest api/.test(t)) return "backend";
   if (/react|frontend|full.?stack|next\.js/.test(t)) return "fullstack";
   return "generic";
 }

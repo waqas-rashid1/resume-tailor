@@ -59,6 +59,19 @@ const VERBS = [
 
 /** High-signal multi-word / tool phrases */
 const PHRASE_BANK = [
+  "technical support",
+  "customer support",
+  "customer service",
+  "live chat",
+  "voice support",
+  "email support",
+  "support hotline",
+  "technical troubleshooting",
+  "bug triage",
+  "system evaluation",
+  "bilingual english",
+  "written communication",
+  "verbal communication",
   "3d data annotation",
   "3d annotation",
   "data annotation",

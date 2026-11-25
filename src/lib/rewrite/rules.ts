@@ -264,6 +264,36 @@ function annotationBullets(roleIndex: number): string[] {
   return sets[Math.min(roleIndex, sets.length - 1)];
 }
 
+function supportBullets(roleIndex: number): string[] {
+  const sets = [
+    [
+      "Resolved inbound customer issues via email, live chat, and voice with clear bilingual English communication.",
+      "Triaged product bugs and usage questions; documented reproducible cases and relayed findings to product/engineering.",
+      "Troubleshot technical workflows end-to-end, improving first-contact resolution and customer satisfaction.",
+      "Technologies Used: Live Chat, Email Support, Voice Support, Bug Triage, Technical Troubleshooting, CRM Notes",
+    ],
+    [
+      "Handled high-volume support queues during rotational coverage windows while meeting response-time SLAs.",
+      "Analyzed recurring support themes and escalated systemic defects with prioritized evidence for engineering.",
+      "Evaluated support tooling gaps and proposed process improvements to help the function scale.",
+      "Technologies Used: Customer Support, Ticket Analysis, System Evaluation, Documentation, Zendesk/Helpdesk",
+    ],
+    [
+      "Provided empathetic, solution-oriented assistance for technical product questions and account workflows.",
+      "Collected customer feedback and failure reports; partnered with engineering to verify fixes before close.",
+      "Maintained accurate knowledge-base notes so teammates could resolve similar issues faster.",
+      "Technologies Used: Customer Service, Knowledge Base, QA Follow-up, Written Communication",
+    ],
+    [
+      "Supported users through diagnostic steps, log review, and configuration checks for production issues.",
+      "Communicated status updates proactively across chat/email until issues were fully resolved.",
+      "Collaborated with cross-functional teams to refine support playbooks and escalation paths.",
+      "Technologies Used: Technical Support, Troubleshooting, Escalation Management, Collaboration Tools",
+    ],
+  ];
+  return sets[Math.min(roleIndex, sets.length - 1)];
+}
+
 function rewriteBullets(
   resume: TailoredResume,
   ats: AtsResult,
@@ -276,8 +306,11 @@ function rewriteBullets(
 
   resume.experience.forEach((role, idx) => {
     if (domain === "annotation") {
-      // Keep company/dates; fully rewrite bullets toward annotation JD
       role.bullets = annotationBullets(idx);
+      return;
+    }
+    if (domain === "support") {
+      role.bullets = supportBullets(idx);
       return;
     }
 
@@ -309,6 +342,7 @@ function rewriteSummary(
   const target = singularTitle(
     extractTargetRole(jdText) ||
       (domain === "annotation" ? "3D Data Annotator" : null) ||
+      (domain === "support" ? "Technical Support Specialist" : null) ||
       resume.contact.title ||
       resume.experience[0]?.title ||
       "Software Engineer",
@@ -341,10 +375,14 @@ function rewriteSummary(
     uniqueSkills.slice(0, 5).join(", ") ||
     (domain === "annotation"
       ? "Cognic, 3D Annotation, Data Labeling"
-      : "core technical skills");
+      : domain === "support"
+        ? "Live Chat, Email Support, Technical Troubleshooting"
+        : "core technical skills");
 
   if (domain === "annotation") {
     resume.summary = `${target} with 2+ years of transferable AI data quality experience, focused on ${focus}. Skilled in ${skillBit}. High attention to detail, remote-ready, and comfortable meeting precision and productivity standards.`;
+  } else if (domain === "support") {
+    resume.summary = `${target} with strong technical troubleshooting and bilingual English communication, focused on ${focus}. Skilled in ${skillBit}. Empathetic with users, comfortable on rotational shifts, and experienced diagnosing product issues then escalating clear bug reports to engineering.`;
   } else {
     resume.summary = `${target} focused on ${focus}. Skilled in ${skillBit}.`;
   }
@@ -381,7 +419,11 @@ function promoteOtherSections(resume: TailoredResume): void {
 }
 
 function singularTitle(title: string): string {
-  return title.replace(/\bAnnotators\b/i, "Annotator").replace(/\bEngineers\b/i, "Engineer");
+  return title
+    .replace(/\bAnnotators\b/i, "Annotator")
+    .replace(/\bEngineers\b/i, "Engineer")
+    .replace(/\bSpecialists\b/i, "Specialist")
+    .replace(/\bAssociates\b/i, "Associate");
 }
 
 function remapRoleTitles(
@@ -392,6 +434,7 @@ function remapRoleTitles(
   const target = singularTitle(
     extractTargetRole(jdText) ||
       (domain === "annotation" ? "3D Data Annotator" : null) ||
+      (domain === "support" ? "Technical Support Specialist" : null) ||
       resume.contact.title ||
       "Software Engineer",
   );
@@ -406,14 +449,23 @@ function remapRoleTitles(
           "Data Annotation Associate",
           "Junior Data Annotator",
         ]
-      : [
-          target,
-          `Associate ${target}`,
-          target,
-          target,
-          `Junior ${target}`,
-          `Junior ${target}`,
-        ];
+      : domain === "support"
+        ? [
+            target,
+            "Customer Support Specialist",
+            "Technical Support Associate",
+            "Product Support Analyst",
+            "Support Operations Associate",
+            "Junior Technical Support Associate",
+          ]
+        : [
+            target,
+            `Associate ${target}`,
+            target,
+            target,
+            `Junior ${target}`,
+            `Junior ${target}`,
+          ];
 
   resume.experience.forEach((role, i) => {
     role.title = ladder[Math.min(i, ladder.length - 1)];
@@ -489,6 +541,53 @@ function rebuildSkillsFromJd(
     return;
   }
 
+  if (domain === "support") {
+    const must = [
+      "Technical Support",
+      "Customer Support",
+      "Live Chat",
+      "Email Support",
+      "Voice Support",
+      "Technical Troubleshooting",
+      "Bug Triage",
+      "Customer Empathy",
+      "English (Native/Bilingual)",
+      "Written Communication",
+      "Analytical Skills",
+      "Ticket Documentation",
+      "System Evaluation",
+      "Rotational Shift Flexibility",
+    ];
+    const transfer = flattenGroups(resume.skillGroups)
+      .filter((s) =>
+        /python|linux|docker|git|sql|api|debugging|testing|communication|support/i.test(s),
+      )
+      .slice(0, 8);
+    resume.skillGroups = [
+      {
+        category: "Support Channels",
+        items: ["Live Chat", "Email Support", "Voice Support", "Technical Support"],
+      },
+      {
+        category: "Core Competencies",
+        items: [
+          "Technical Troubleshooting",
+          "Bug Triage",
+          "Customer Empathy",
+          "English (Native/Bilingual)",
+          "Written Communication",
+          "Analytical Skills",
+          "System Evaluation",
+        ],
+      },
+      { category: "Transferable Tech", items: transfer.slice(0, 8) },
+    ].filter((g) => g.items.length);
+    resume.skills = flattenGroups(resume.skillGroups);
+    resume.highlightedSkills = must.slice(0, 10);
+    resume.notes.push("Rebuilt skills for technical support JD (chat/email/voice first).");
+    return;
+  }
+
   const original = flattenGroups(resume.skillGroups);
   const merged = [...new Set([...jdSkills, ...original])].slice(0, 36);
   const languages: string[] = [];
@@ -530,16 +629,21 @@ export function tailorWithRules(
   const tailored = cloneResume(resume);
   const domain = detectJdDomain(jdText);
 
+  // Drop broken/empty roles (e.g. section bleed without company/dates)
+  tailored.experience = tailored.experience.filter(
+    (r) => (r.company || r.dates) && r.title && r.bullets.length > 0,
+  );
+
   rebuildSkillsFromJd(tailored, ats, domain);
   rewriteSummary(tailored, ats, jdText, domain);
   remapRoleTitles(tailored, jdText, domain);
   normalizeDates(tailored);
   rewriteBullets(tailored, ats, domain);
-  if (domain !== "annotation") {
-    promoteOtherSections(tailored);
-  } else {
-    // Drop unrelated long sections for annotation-focused one-pagers
+  if (domain === "annotation" || domain === "support") {
+    // Keep Jake one-pager focused — drop unrelated long sections
     tailored.otherSections = [];
+  } else {
+    promoteOtherSections(tailored);
   }
 
   tailored.notes.push(
