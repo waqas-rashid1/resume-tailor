@@ -100,6 +100,27 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
   return themes;
 }
 
+/** Pull required years of experience from a JD, if stated. */
+export function extractRequiredYears(jdText: string): number | null {
+  const text = jdText.replace(/\s+/g, " ");
+  const patterns = [
+    /(\d+)\s*\+\s*years?(?:\s+of)?(?:\s+relevant)?\s+experience/i,
+    /(\d+)\s*[-–—]\s*\d+\s*years?(?:\s+of)?(?:\s+relevant)?\s+experience/i,
+    /(?:minimum|at least|min\.?)\s*(?:of\s*)?(\d+)\s*\+?\s*years?(?:\s+of)?(?:\s+relevant)?\s+experience/i,
+    /(\d+)\s*\+?\s*years?(?:\s+of)?(?:\s+relevant)?\s+experience/i,
+    /experience\s*(?:of|:)?\s*(\d+)\s*\+?\s*years?/i,
+    /(\d+)\s*\+?\s*years?(?:\s+of)?\s+(?:professional\s+)?(?:work\s+)?experience/i,
+  ];
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m?.[1]) {
+      const n = Number.parseInt(m[1], 10);
+      if (Number.isFinite(n) && n >= 1 && n <= 40) return n;
+    }
+  }
+  return null;
+}
+
 export type JdDomain =
   | "annotation"
   | "support"

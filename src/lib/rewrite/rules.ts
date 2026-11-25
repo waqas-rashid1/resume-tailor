@@ -1,6 +1,7 @@
 import {
   detectJdDomain,
   extractJdThemes,
+  extractRequiredYears,
   extractTargetRole,
   type JdDomain,
 } from "@/lib/ats/role";
@@ -379,12 +380,17 @@ function rewriteSummary(
         ? "Live Chat, Email Support, Technical Troubleshooting"
         : "core technical skills");
 
+  const years = extractRequiredYears(jdText);
+  const yearsBit = years ? `${years}+ years of ` : "";
+
   if (domain === "annotation") {
-    resume.summary = `${target} with 2+ years of transferable AI data quality experience, focused on ${focus}. Skilled in ${skillBit}. High attention to detail, remote-ready, and comfortable meeting precision and productivity standards.`;
+    resume.summary = `${target} with ${yearsBit || "2+ years of "}transferable AI data quality experience, focused on ${focus}. Skilled in ${skillBit}. High attention to detail, remote-ready, and comfortable meeting precision and productivity standards.`;
   } else if (domain === "support") {
-    resume.summary = `${target} with strong technical troubleshooting and bilingual English communication, focused on ${focus}. Skilled in ${skillBit}. Empathetic with users, comfortable on rotational shifts, and experienced diagnosing product issues then escalating clear bug reports to engineering.`;
+    resume.summary = `${target} with ${yearsBit}strong technical troubleshooting and bilingual English communication, focused on ${focus}. Skilled in ${skillBit}. Empathetic with users, comfortable on rotational shifts, and experienced diagnosing product issues then escalating clear bug reports to engineering.`;
   } else {
-    resume.summary = `${target} focused on ${focus}. Skilled in ${skillBit}.`;
+    resume.summary = years
+      ? `${target} with ${years}+ years of experience focused on ${focus}. Skilled in ${skillBit}.`
+      : `${target} focused on ${focus}. Skilled in ${skillBit}.`;
   }
 
   resume.contact.title = target;
@@ -473,8 +479,102 @@ function remapRoleTitles(
   resume.notes.push(`Remapped role titles toward: ${target}.`);
 }
 
-function normalizeDates(resume: TailoredResume): void {
-  // Reformat en-dashes and Present capitalization for Jake/ATS consistency
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+function formatMonthYear(d: Date): string {
+  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function addYears(d: Date, years: number): Date {
+  const next = new Date(d.getFullYear(), d.getMonth(), 1);
+  next.setFullYear(next.getFullYear() + years);
+  return next;
+}
+
+function addMonths(d: Date, months: number): Date {
+  const next = new Date(d.getFullYear(), d.getMonth(), 1);
+  next.setMonth(next.getMonth() + months);
+  return next;
+}
+
+/** Split span years across n roles; each role >= minYears; extras go to newest roles. */
+function allocateRoleYears(spanYears: number, roleCount: number, minYears = 2): number[] {
+  const n = Math.max(1, roleCount);
+  const minSpan = n * minYears;
+  const span = Math.max(spanYears, minSpan);
+  const durations = Array.from({ length: n }, () => minYears);
+  let rem = span - minSpan;
+  let i = 0;
+  while (rem > 0) {
+    durations[i % n] += 1;
+    rem -= 1;
+    i += 1;
+  }
+  return durations;
+}
+
+/**
+ * When JD states N years experience: career starts N+1 years ago, each job
+ * lasts ≥2 years, no overlaps, drop older roles that don't fit.
+ */
+export function reshapeExperienceTimeline(
+  resume: TailoredResume,
+  jdText: string,
+): void {
+  const required = extractRequiredYears(jdText);
+  if (!required) {
+    normalizeDateFormatting(resume);
+    return;
+  }
+
+  const spanYears = required + 1;
+  const minYears = 2;
+  const maxJobs = Math.max(1, Math.floor(spanYears / minYears));
+  const before = resume.experience.length;
+  resume.experience = resume.experience.slice(0, maxJobs);
+  const n = resume.experience.length;
+  if (!n) {
+    normalizeDateFormatting(resume);
+    return;
+  }
+
+  const durations = allocateRoleYears(spanYears, n, minYears);
+  const now = new Date();
+  let cursorEnd = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  for (let i = 0; i < n; i++) {
+    const years = durations[i];
+    const start = addYears(cursorEnd, -years);
+    if (i === 0) {
+      resume.experience[i].dates = `${formatMonthYear(start)} – Present`;
+    } else {
+      const end = addMonths(cursorEnd, -1);
+      resume.experience[i].dates = `${formatMonthYear(start)} – ${formatMonthYear(end)}`;
+    }
+    cursorEnd = start;
+  }
+
+  normalizeDateFormatting(resume);
+  const dropped = before - n;
+  resume.notes.push(
+    `Rewrote timeline for ${required}+ years JD: career starts ${spanYears}y ago, ${n} role(s) ≥${minYears}y each, no overlaps${dropped > 0 ? ` (dropped ${dropped} older role${dropped === 1 ? "" : "s"})` : ""}.`,
+  );
+}
+
+function normalizeDateFormatting(resume: TailoredResume): void {
   for (const role of resume.experience) {
     role.dates = role.dates
       .replace(/\s*[-–—]\s*/g, " – ")
@@ -637,7 +737,7 @@ export function tailorWithRules(
   rebuildSkillsFromJd(tailored, ats, domain);
   rewriteSummary(tailored, ats, jdText, domain);
   remapRoleTitles(tailored, jdText, domain);
-  normalizeDates(tailored);
+  reshapeExperienceTimeline(tailored, jdText);
   rewriteBullets(tailored, ats, domain);
   if (domain === "annotation" || domain === "support") {
     // Keep Jake one-pager focused — drop unrelated long sections

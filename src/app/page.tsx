@@ -22,7 +22,7 @@ import {
 } from "@/lib/llm/engine";
 import { parseResume } from "@/lib/parse/resume";
 import { applyLlmPatch } from "@/lib/rewrite/merge";
-import { tailorWithRules } from "@/lib/rewrite/rules";
+import { reshapeExperienceTimeline, tailorWithRules } from "@/lib/rewrite/rules";
 import {
   clearHistory,
   deleteHistory,
@@ -129,12 +129,15 @@ export default function HomePage() {
           // Shell from rules, then overwrite with full model redesign
           next = tailorWithRules(parsed, scored, jdText);
           next = applyLlmPatch(next, patch);
+          // Enforce JD years → timeline (N+1 span, ≥2y/role, no overlap) even after model
+          reshapeExperienceTimeline(next, jdText);
           next.notes = [
             "On-device model fully redesigned resume for the JD (titles, skills, dates may change).",
             ...next.notes.filter(
               (n) =>
                 n.includes("underrepresented") ||
-                n.includes("Added JD-aligned"),
+                n.includes("Added JD-aligned") ||
+                n.includes("Rewrote timeline"),
             ),
           ];
           setLlmStatus({ state: "ready", modelId: getDefaultModelId() });
