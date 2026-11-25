@@ -42,16 +42,15 @@ export function ResumePreview({
             {resume.contact.name}
           </h1>
           <p className="mt-1 text-[0.78rem] leading-relaxed text-[#222]">
-            {[
-              resume.contact.phone,
-              resume.contact.email,
-              resume.contact.location,
-              resume.contact.title,
-              ...resume.contact.links,
-            ]
+            {[resume.contact.phone, resume.contact.email, ...resume.contact.links]
               .filter(Boolean)
               .join(" | ")}
           </p>
+          {resume.contact.title ? (
+            <p className="mt-0.5 text-[0.78rem] italic text-[#333]">
+              {resume.contact.title}
+            </p>
+          ) : null}
         </header>
 
         {resume.summary.trim() ? (

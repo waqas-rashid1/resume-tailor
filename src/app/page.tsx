@@ -108,7 +108,7 @@ export default function HomePage() {
       const parsed = parseResume(resumeText);
       const keywords = extractKeywords(jdText);
       const scored = scoreResume(parsed, jdText, keywords);
-      let next = tailorWithRules(parsed, scored);
+      let next = tailorWithRules(parsed, scored, jdText);
 
       if (useLlm && llmStatus.state === "ready") {
         try {

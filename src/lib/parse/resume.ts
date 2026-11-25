@@ -76,22 +76,39 @@ function flattenSkills(groups: SkillGroup[]): string[] {
 }
 
 function parseSkillGroups(body: string): SkillGroup[] {
-  const lines = body
+  const rawLines = body
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
 
+  // Join wrapped skill lines onto the previous category line
+  const lines: string[] = [];
+  for (const line of rawLines) {
+    const cleaned = line.replace(/^[-*•●▪]\s*/, "");
+    const isCategory = /^[^:]{2,50}:\s*.+/.test(cleaned);
+    if (
+      !isCategory &&
+      lines.length &&
+      !cleaned.includes(":") &&
+      (/^[a-z0-9]/.test(cleaned) || lines[lines.length - 1].endsWith(",") || lines[lines.length - 1].endsWith("-"))
+    ) {
+      lines[lines.length - 1] = `${lines[lines.length - 1].replace(/-$/, "")} ${cleaned}`;
+      continue;
+    }
+    lines.push(cleaned);
+  }
+
   const groups: SkillGroup[] = [];
 
-  for (const line of lines) {
-    const cleaned = line.replace(/^[-*•●▪]\s*/, "");
-    const catMatch = cleaned.match(/^([^:]{2,40}):\s*(.+)$/);
+  for (const cleaned of lines) {
+    const catMatch = cleaned.match(/^([^:]{2,50}):\s*(.+)$/);
     if (catMatch) {
       const category = catMatch[1].trim();
+      // Avoid treating "Skills: foo" as a category when it's a wrap artifact
       const items = catMatch[2]
         .split(/[,|•·]/)
         .map((s) => s.trim())
-        .filter((s) => s.length > 0);
+        .filter((s) => s.length > 0 && !/^skills$/i.test(s));
       if (items.length) groups.push({ category, items });
       continue;
     }
@@ -102,10 +119,10 @@ function parseSkillGroups(body: string): SkillGroup[] {
       .filter((s) => s.length > 1 && s.length < 60);
     if (!items.length) continue;
     const last = groups[groups.length - 1];
-    if (last && !last.category) {
+    if (last) {
       last.items.push(...items);
     } else {
-      groups.push({ category: "", items });
+      groups.push({ category: "Skills", items });
     }
   }
 
@@ -127,25 +144,36 @@ function parseContact(headerBlock: string): ContactInfo {
   let location: string | undefined;
 
   for (const line of lines.slice(1)) {
+    // Never treat long prose (summary bleed) as contact meta
+    if (line.length > 90 || /[.!?].*\s/.test(line)) continue;
+
     if (EMAIL_RE.test(line) || PHONE_RE.test(line) || URL_RE.test(line)) {
-      // contact meta line — may also contain a title after separators
       const parts = line
         .split(/\s*[|·•]\s*/)
         .map((p) => p.trim())
         .filter(Boolean);
       for (const p of parts) {
         if (EMAIL_RE.test(p) || PHONE_RE.test(p) || URL_RE.test(p)) continue;
-        if (/engineer|developer|specialist|manager|scientist|analyst/i.test(p)) {
+        if (p.length > 60) continue;
+        if (/engineer|developer|specialist|manager|scientist|analyst|evaluator/i.test(p)) {
           title = p;
-        } else if (!location && p.length < 60) {
+        } else if (!location && p.length < 40 && !/\b(with|and|the|systems|knowledge)\b/i.test(p)) {
           location = p;
         }
       }
       continue;
     }
-    if (!title && /engineer|developer|specialist|manager|scientist|analyst/i.test(line)) {
+    if (
+      !title &&
+      line.length <= 60 &&
+      /engineer|developer|specialist|manager|scientist|analyst|evaluator/i.test(line)
+    ) {
       title = line;
-    } else if (!location && line.length < 80) {
+    } else if (
+      !location &&
+      line.length < 40 &&
+      !/\b(with|and|the|systems|knowledge|experience)\b/i.test(line)
+    ) {
       location = line;
     }
   }

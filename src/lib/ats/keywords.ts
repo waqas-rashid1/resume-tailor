@@ -28,10 +28,13 @@ const SENIORITY = [
 const VERBS = [
   "build",
   "built",
+  "building",
   "develop",
   "developed",
+  "developing",
   "design",
   "designed",
+  "designing",
   "architect",
   "lead",
   "led",
@@ -49,12 +52,16 @@ const VERBS = [
   "collaborated",
   "implement",
   "implemented",
+  "implementing",
   "deliver",
   "delivered",
   "analyze",
   "analyzed",
   "mentor",
   "mentored",
+  "evaluate",
+  "evaluated",
+  "evaluating",
 ];
 
 /** Multi-word tech / domain phrases to prefer over single tokens */

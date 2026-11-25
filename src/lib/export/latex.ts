@@ -118,8 +118,6 @@ export function resumeToJakeLatex(
       `\\href{mailto:${esc(c.email)}}{\\underline{${esc(c.email)}}}`,
     );
   }
-  if (c.location) contactBits.push(esc(c.location));
-  if (c.title) contactBits.push(esc(c.title));
   for (const link of c.links) {
     const href = link.startsWith("http") ? link : `https://${link}`;
     contactBits.push(
@@ -128,6 +126,9 @@ export function resumeToJakeLatex(
   }
   if (contactBits.length) {
     parts.push(`    \\small ${contactBits.join(" $|$ ")}`);
+  }
+  if (c.title) {
+    parts.push(`    \\\\ \\textit{\\small ${esc(c.title)}}`);
   }
   parts.push("\\end{center}");
   parts.push("");

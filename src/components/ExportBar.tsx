@@ -7,6 +7,7 @@ import {
   downloadMarkdown,
   resumeToMarkdown,
 } from "@/lib/export/markdown";
+import { printCleanResume } from "@/lib/export/printResume";
 import type { TailoredResume } from "@/lib/types/resume";
 
 type Props = {
@@ -35,6 +36,20 @@ export function ExportBar({ tailored, onSaved }: Props) {
       <button
         type="button"
         className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
+        onClick={() => {
+          try {
+            printCleanResume(tailored);
+            flash("Print dialog opened — save as PDF (disable headers/footers)");
+          } catch (err) {
+            flash(err instanceof Error ? err.message : "Print failed");
+          }
+        }}
+      >
+        Print / Save PDF
+      </button>
+      <button
+        type="button"
+        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
         onClick={async () => {
           const ok = await copyText(tex);
           flash(ok ? "Jake’s Resume .tex copied" : "Copy failed");
@@ -51,13 +66,6 @@ export function ExportBar({ tailored, onSaved }: Props) {
         }}
       >
         Download .tex
-      </button>
-      <button
-        type="button"
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
-        onClick={() => window.print()}
-      >
-        Print / PDF preview
       </button>
       <button
         type="button"
