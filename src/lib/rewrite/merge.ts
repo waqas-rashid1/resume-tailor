@@ -14,10 +14,7 @@ function flattenGroups(groups: SkillGroup[]): string[] {
   return out;
 }
 
-/**
- * Safely apply LLM JSON patches. Never invent employers/titles/dates —
- * only summary, skills, and bullet wording for existing roles.
- */
+/** Apply a full redesign patch from the on-device model (titles/skills/dates allowed). */
 export function applyLlmPatch(
   resume: TailoredResume,
   patch: LlmPatch,
@@ -43,20 +40,28 @@ export function applyLlmPatch(
     notes: [...resume.notes],
   };
 
+  if (patch.contact?.title?.trim()) {
+    next.contact.title = patch.contact.title.trim().slice(0, 80);
+  }
+  if (patch.contact?.location?.trim()) {
+    next.contact.location = patch.contact.location.trim().slice(0, 80);
+  }
+
   if (typeof patch.summary === "string" && patch.summary.trim()) {
-    next.summary = patch.summary.trim();
+    next.summary = patch.summary.trim().slice(0, 600);
   }
 
   if (Array.isArray(patch.skillGroups) && patch.skillGroups.length) {
     next.skillGroups = patch.skillGroups
       .map((g) => ({
-        category: String(g.category ?? "").trim(),
+        category: String(g.category ?? "Skills").trim().slice(0, 40),
         items: (g.items ?? [])
           .map((s) => String(s).trim())
           .filter((s) => s.length > 0 && s.length < 80)
-          .slice(0, 30),
+          .slice(0, 24),
       }))
-      .filter((g) => g.items.length);
+      .filter((g) => g.items.length)
+      .slice(0, 10);
     next.skills = flattenGroups(next.skillGroups);
   } else if (Array.isArray(patch.skills) && patch.skills.length) {
     const cleaned = patch.skills
@@ -64,10 +69,10 @@ export function applyLlmPatch(
       .filter((s) => s.length > 0 && s.length < 80)
       .slice(0, 40);
     if (cleaned.length) {
-      // Keep categories; refresh flat list only when groups absent
-      if (!next.skillGroups.length) {
-        next.skillGroups = [{ category: "Technical Skills", items: cleaned }];
-      }
+      next.skillGroups = [
+        { category: "Technical Skills", items: cleaned },
+        ...next.skillGroups.filter((g) => g.category !== "Technical Skills"),
+      ];
       next.skills = cleaned;
     }
   }
@@ -81,17 +86,49 @@ export function applyLlmPatch(
       ) {
         continue;
       }
-      if (!Array.isArray(item.bullets) || !item.bullets.length) continue;
       const role = next.experience[item.index];
-      const max = Math.max(role.bullets.length, 2) + 2;
-      role.bullets = item.bullets
-        .map((b) => String(b).trim())
-        .filter(Boolean)
-        .slice(0, max);
+      if (typeof item.title === "string" && item.title.trim()) {
+        role.title = item.title.trim().slice(0, 90);
+      }
+      if (typeof item.company === "string" && item.company.trim()) {
+        role.company = item.company.trim().slice(0, 90);
+      }
+      if (typeof item.location === "string" && item.location.trim()) {
+        role.location = item.location.trim().slice(0, 60);
+      }
+      if (typeof item.dates === "string" && item.dates.trim()) {
+        role.dates = item.dates.trim().slice(0, 40);
+      }
+      if (Array.isArray(item.bullets) && item.bullets.length) {
+        role.bullets = item.bullets
+          .map((b) => String(b).trim())
+          .filter(Boolean)
+          .slice(0, 8);
+      }
     }
   }
 
-  next.notes.push("Applied on-device AI polish to wording (roles/dates unchanged).");
+  if (Array.isArray(patch.education)) {
+    for (const item of patch.education) {
+      if (
+        typeof item?.index !== "number" ||
+        item.index < 0 ||
+        item.index >= next.education.length
+      ) {
+        continue;
+      }
+      const edu = next.education[item.index];
+      if (item.school?.trim()) edu.school = item.school.trim().slice(0, 100);
+      if (item.degree?.trim()) edu.degree = item.degree.trim().slice(0, 100);
+      if (item.location?.trim()) edu.location = item.location.trim().slice(0, 60);
+      if (item.dates?.trim()) edu.dates = item.dates.trim().slice(0, 40);
+    }
+  }
+
+  next.highlightedSkills = next.skills.slice(0, 12);
+  next.notes.push(
+    "On-device model fully redesigned resume for the JD (titles, skills, dates may change).",
+  );
   return next;
 }
 

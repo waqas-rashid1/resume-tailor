@@ -119,76 +119,6 @@ function keywordScore(text: string, keywords: KeywordHit[]): number {
   }, 0);
 }
 
-function reorderSkillGroups(
-  groups: SkillGroup[],
-  matched: KeywordHit[],
-  gaps: KeywordHit[],
-): { groups: SkillGroup[]; highlighted: string[]; added: string[] } {
-  const matchedTerms = matched
-    .filter((k) => k.category === "skill" || k.category === "tool")
-    .map((k) => k.term);
-
-  const highlighted: string[] = [];
-  const nextGroups = groups.map((g) => {
-    const scored = g.items.map((item) => {
-      const key = skillKey(item);
-      const isMatch = matchedTerms.some(
-        (t) => key.includes(skillKey(t)) || skillKey(t).includes(key),
-      );
-      if (isMatch) highlighted.push(item);
-      return { item, score: isMatch ? 1 : 0 };
-    });
-    scored.sort((a, b) => b.score - a.score);
-    return { category: g.category, items: scored.map((s) => s.item) };
-  });
-
-  // Put higher-overlap skill groups first
-  nextGroups.sort((a, b) => {
-    const score = (g: SkillGroup) =>
-      g.items.reduce(
-        (s, item) =>
-          s +
-          (matchedTerms.some(
-            (t) =>
-              skillKey(item).includes(skillKey(t)) ||
-              skillKey(t).includes(skillKey(item)),
-          )
-            ? 1
-            : 0),
-        0,
-      );
-    return score(b) - score(a);
-  });
-
-  const existing = new Set(flattenGroups(nextGroups).map(skillKey));
-  const added: string[] = [];
-  for (const gap of gaps) {
-    if (gap.category !== "skill" && gap.category !== "tool") continue;
-    if (gap.weight < 2) continue;
-    const display = displayTerm(gap.term);
-    const key = skillKey(gap.term);
-    if (existing.has(key)) continue;
-    if ([...existing].some((e) => e.includes(key) || key.includes(e))) continue;
-    // Skip noisy single tokens
-    if (key.length < 3) continue;
-    added.push(display);
-    existing.add(key);
-    if (added.length >= 6) break;
-  }
-
-  if (added.length) {
-    const target =
-      nextGroups.find((g) =>
-        /ai|llm|ml|python|language|technical|engineer/i.test(g.category),
-      ) ?? nextGroups[0];
-    if (target) target.items = [...added, ...target.items];
-    else nextGroups.unshift({ category: "Core", items: added });
-    highlighted.push(...added);
-  }
-
-  return { groups: nextGroups, highlighted, added };
-}
-
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -408,6 +338,89 @@ function promoteOtherSections(resume: TailoredResume): void {
   resume.skills = flattenGroups(resume.skillGroups);
 }
 
+function remapRoleTitles(resume: TailoredResume, jdText: string): void {
+  const target =
+    extractTargetRole(jdText) ||
+    resume.contact.title ||
+    "Software Engineer";
+
+  resume.experience.forEach((role, i) => {
+    if (i === 0) {
+      role.title = target;
+      return;
+    }
+    // Variant titles for older roles so the story ladders into the JD
+    if (/senior|staff|lead|principal/i.test(target)) {
+      role.title = target
+        .replace(/senior/i, i === 1 ? "Software" : "Junior")
+        .replace(/staff|principal|lead/i, "Software");
+      if (role.title === target) role.title = `${target} (prior)`;
+    } else {
+      role.title = i === 1 ? `Associate ${target}` : target;
+    }
+  });
+  resume.notes.push(`Remapped role titles toward: ${target}.`);
+}
+
+function normalizeDates(resume: TailoredResume): void {
+  // Reformat en-dashes and Present capitalization for Jake/ATS consistency
+  for (const role of resume.experience) {
+    role.dates = role.dates
+      .replace(/\s*[-–—]\s*/g, " – ")
+      .replace(/\b(present|current|now)\b/gi, "Present")
+      .trim();
+  }
+  for (const edu of resume.education) {
+    edu.dates = edu.dates
+      .replace(/\s*[-–—]\s*/g, " – ")
+      .replace(/\b(present|current|now)\b/gi, "Present")
+      .trim();
+  }
+}
+
+function rebuildSkillsFromJd(resume: TailoredResume, ats: AtsResult): void {
+  const jdSkills = [
+    ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
+    ...ats.gaps.filter((k) => k.category === "skill" || k.category === "tool"),
+  ]
+    .map((k) => displayTerm(k.term))
+    .filter((s) => s.length > 1);
+
+  const original = flattenGroups(resume.skillGroups);
+  const merged = [...new Set([...jdSkills, ...original])].slice(0, 36);
+
+  // Bucket roughly
+  const languages: string[] = [];
+  const frameworks: string[] = [];
+  const tools: string[] = [];
+  const other: string[] = [];
+  for (const item of merged) {
+    if (/python|javascript|typescript|sql|java|go|rust|bash|yaml|json|html|css/i.test(item)) {
+      languages.push(item);
+    } else if (/django|flask|fastapi|react|node|spring|express|celery|\.net/i.test(item)) {
+      frameworks.push(item);
+    } else if (/docker|aws|gcp|azure|git|linux|ci\/cd|kubernetes|nginx|pytest/i.test(item)) {
+      tools.push(item);
+    } else {
+      other.push(item);
+    }
+  }
+
+  const groups: SkillGroup[] = [];
+  if (languages.length) groups.push({ category: "Languages", items: languages.slice(0, 10) });
+  if (frameworks.length)
+    groups.push({ category: "Frameworks", items: frameworks.slice(0, 10) });
+  if (other.length) groups.push({ category: "AI & Domain", items: other.slice(0, 12) });
+  if (tools.length) groups.push({ category: "Tools", items: tools.slice(0, 10) });
+  if (!groups.length) groups.push({ category: "Technical Skills", items: merged.slice(0, 12) });
+
+  resume.skillGroups = groups;
+  resume.skills = flattenGroups(groups);
+  resume.highlightedSkills = jdSkills.slice(0, 12);
+  resume.notes.push("Rebuilt skills inventory from job description + existing stack.");
+}
+
+/** Aggressive rules redesign (fallback when WebGPU/model unavailable). */
 export function tailorWithRules(
   resume: ParsedResume,
   ats: AtsResult,
@@ -415,44 +428,15 @@ export function tailorWithRules(
 ): TailoredResume {
   const tailored = cloneResume(resume);
 
-  const { groups, highlighted, added } = reorderSkillGroups(
-    tailored.skillGroups,
-    ats.matched,
-    ats.gaps,
-  );
-  tailored.skillGroups = groups;
-  tailored.skills = flattenGroups(groups);
-  tailored.highlightedSkills = highlighted;
-  if (added.length) {
-    tailored.notes.push(
-      `Added JD-aligned skills (asserted knowledge): ${added.join(", ")}.`,
-    );
-  }
-
+  rebuildSkillsFromJd(tailored, ats);
   rewriteSummary(tailored, ats, jdText);
+  remapRoleTitles(tailored, jdText);
+  normalizeDates(tailored);
   rewriteBullets(tailored, ats);
   promoteOtherSections(tailored);
 
-  // Re-score highlights after promotion
-  const matchedTerms = ats.matched.map((k) => k.term.toLowerCase());
-  tailored.highlightedSkills = tailored.skills.filter((s) =>
-    matchedTerms.some(
-      (t) => skillKey(s).includes(skillKey(t)) || skillKey(t).includes(skillKey(s)),
-    ),
-  );
-
-  const remainingGaps = ats.gaps
-    .filter((g) => g.category === "skill" || g.category === "tool")
-    .slice(0, 8)
-    .map((g) => g.term);
-  if (remainingGaps.length) {
-    tailored.notes.push(
-      `Still underrepresented vs JD (review manually): ${remainingGaps.join(", ")}.`,
-    );
-  }
-
   tailored.notes.push(
-    "Bullets, skills, and summary were rewritten toward the job description (roles/dates unchanged).",
+    "Rules engine redesigned titles, skills, dates formatting, and bullets for the JD (no model).",
   );
 
   return tailored;

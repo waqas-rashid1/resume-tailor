@@ -61,11 +61,28 @@ export type TailoredResume = ParsedResume & {
   notes: string[];
 };
 
+export type LlmExperiencePatch = {
+  index: number;
+  title?: string;
+  company?: string;
+  location?: string;
+  dates?: string;
+  bullets?: string[];
+};
+
 export type LlmPatch = {
+  contact?: { title?: string; location?: string };
   summary?: string;
   skills?: string[];
   skillGroups?: SkillGroup[];
-  experience?: { index: number; bullets: string[] }[];
+  experience?: LlmExperiencePatch[];
+  education?: {
+    index: number;
+    school?: string;
+    degree?: string;
+    location?: string;
+    dates?: string;
+  }[];
 };
 
 export type HistoryEntry = {

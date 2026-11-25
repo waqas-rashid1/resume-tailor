@@ -1,24 +1,25 @@
 /**
- * Dedicated Web Worker entry for on-device polish.
- * WebLLM's CreateMLCEngine already offloads GPU work; this worker keeps
- * chat completion off the UI thread when the host page uses it via engine bridge.
- *
+ * Dedicated Web Worker entry for on-device redesign.
  * Message protocol:
  *   { type: "load", modelId?: string }
- *   { type: "polish", resume, ats }
- * Responses:
- *   { type: "progress", progress, text }
- *   { type: "ready", modelId }
- *   { type: "result", patch }
- *   { type: "error", message }
+ *   { type: "redesign", resume, ats, jdText }
  */
 
-import type { AtsResult, TailoredResume } from "@/lib/types/resume";
-import { loadEngine, polishWithLlm, getDefaultModelId } from "@/lib/llm/engine";
+import type { AtsResult, ParsedResume } from "@/lib/types/resume";
+import {
+  loadEngine,
+  redesignWithLlm,
+  getDefaultModelId,
+} from "@/lib/llm/engine";
 
 export type WorkerInbound =
   | { type: "load"; modelId?: string }
-  | { type: "polish"; resume: TailoredResume; ats: AtsResult };
+  | {
+      type: "redesign";
+      resume: ParsedResume;
+      ats: AtsResult;
+      jdText: string;
+    };
 
 export type WorkerOutbound =
   | { type: "progress"; progress: number; text: string }
@@ -46,13 +47,17 @@ ctx.onmessage = async (event: MessageEvent<WorkerInbound>) => {
       return;
     }
 
-    if (msg.type === "polish") {
-      const patch = await polishWithLlm(msg.resume, msg.ats, (p) =>
-        ctx.postMessage({
-          type: "progress",
-          progress: p.progress,
-          text: p.text,
-        } satisfies WorkerOutbound),
+    if (msg.type === "redesign") {
+      const patch = await redesignWithLlm(
+        msg.resume,
+        msg.ats,
+        msg.jdText,
+        (p) =>
+          ctx.postMessage({
+            type: "progress",
+            progress: p.progress,
+            text: p.text,
+          } satisfies WorkerOutbound),
       );
       ctx.postMessage({ type: "result", patch } satisfies WorkerOutbound);
     }

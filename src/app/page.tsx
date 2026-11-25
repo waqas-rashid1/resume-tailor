@@ -17,7 +17,7 @@ import {
   detectWebGpu,
   getDefaultModelId,
   loadEngine,
-  polishWithLlm,
+  redesignWithLlm,
   type LlmStatus,
 } from "@/lib/llm/engine";
 import { parseResume } from "@/lib/parse/resume";
@@ -45,7 +45,7 @@ export default function HomePage() {
   const [ats, setAts] = useState<AtsResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [useLlm, setUseLlm] = useState(false);
+  const [usedLlm, setUsedLlm] = useState(false);
   const [llmStatus, setLlmStatus] = useState<LlmStatus>(() => {
     if (typeof window === "undefined") return { state: "idle" };
     const gpu = detectWebGpu();
@@ -80,7 +80,7 @@ export default function HomePage() {
     setHistory(await listHistory());
   }, []);
 
-  const handleLoadModel = async () => {
+  const handleLoadModel = async (): Promise<boolean> => {
     try {
       setLlmStatus({ state: "loading", progress: 0, text: "Starting…" });
       await loadEngine((p) =>
@@ -91,12 +91,13 @@ export default function HomePage() {
         }),
       );
       setLlmStatus({ state: "ready", modelId: getDefaultModelId() });
+      return true;
     } catch (err) {
       setLlmStatus({
         state: "error",
         message: err instanceof Error ? err.message : String(err),
       });
-      setUseLlm(false);
+      return false;
     }
   };
 
@@ -104,41 +105,62 @@ export default function HomePage() {
     if (!canRun) return;
     setBusy(true);
     setError(null);
+    setUsedLlm(false);
     try {
       const parsed = parseResume(resumeText);
       const keywords = extractKeywords(jdText);
-      const scored = scoreResume(parsed, jdText, keywords);
-      let next = tailorWithRules(parsed, scored, jdText);
+      let scored = scoreResume(parsed, jdText, keywords);
+      let next: TailoredResume;
+      let ranModel = false;
 
-      if (useLlm && llmStatus.state === "ready") {
+      const gpuOk = detectWebGpu().ok;
+      if (gpuOk) {
         try {
-          const patch = await polishWithLlm(next, scored, (p) =>
+          const loaded =
+            llmStatus.state === "ready" ? true : await handleLoadModel();
+          if (!loaded) throw new Error("Model failed to load");
+          const patch = await redesignWithLlm(parsed, scored, jdText, (p) =>
             setLlmStatus({
               state: "loading",
-              progress: p.progress,
+              progress: Math.max(0.05, p.progress),
               text: p.text,
             }),
           );
+          // Shell from rules, then overwrite with full model redesign
+          next = tailorWithRules(parsed, scored, jdText);
           next = applyLlmPatch(next, patch);
+          next.notes = [
+            "On-device model fully redesigned resume for the JD (titles, skills, dates may change).",
+            ...next.notes.filter(
+              (n) =>
+                n.includes("underrepresented") ||
+                n.includes("Added JD-aligned"),
+            ),
+          ];
           setLlmStatus({ state: "ready", modelId: getDefaultModelId() });
+          ranModel = true;
         } catch (err) {
-          next = {
-            ...next,
-            notes: [
-              ...next.notes,
-              `AI polish skipped: ${err instanceof Error ? err.message : String(err)}`,
-            ],
-          };
+          next = tailorWithRules(parsed, scored, jdText);
+          next.notes.unshift(
+            `Model redesign failed (${err instanceof Error ? err.message : String(err)}); used aggressive rules fallback.`,
+          );
           setLlmStatus({
             state: "error",
             message: err instanceof Error ? err.message : String(err),
           });
         }
+      } else {
+        next = tailorWithRules(parsed, scored, jdText);
+        next.notes.unshift(
+          "WebGPU unavailable — used aggressive rules redesign (titles/skills/dates change without a neural model).",
+        );
       }
 
+      scored = scoreResume(next, jdText, keywords);
       setOriginal(parsed);
       setAts(scored);
       setTailored(next);
+      setUsedLlm(ranModel);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -156,7 +178,7 @@ export default function HomePage() {
       jdText,
       tailoredMarkdown: markdown,
       score: ats.score,
-      usedLlm: useLlm && llmStatus.state === "ready",
+      usedLlm,
     };
     await saveHistory(entry);
     await refreshHistory();
@@ -171,7 +193,7 @@ export default function HomePage() {
               Resume Tailor
             </p>
             <p className="text-xs text-[var(--muted)]">
-              On-device · no AI APIs · Vercel-ready
+              On-device model redesign · no AI APIs
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -190,7 +212,9 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/70 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-[var(--muted)]">
-            Output uses{" "}
+            Paste resume + JD, then run a <strong>full redesign</strong> with an
+            on-device WebLLM model (Chrome/Edge + WebGPU). It can change role
+            titles, skills, dates, and bullets for the job. Output uses{" "}
             <a
               className="underline decoration-[var(--accent)] underline-offset-2"
               href="https://github.com/jakegut/resume"
@@ -199,9 +223,7 @@ export default function HomePage() {
             >
               Jake’s Resume
             </a>{" "}
-            LaTeX layout (sb2nov-based). Roles and dates stay yours. Download the
-            .tex file and compile on Overleaf for a crisp PDF. Everything runs in
-            your browser — no AI APIs.
+            layout. You assert the skills/timeline you keep.
           </p>
         </section>
 
@@ -212,15 +234,7 @@ export default function HomePage() {
           onJdChange={setJdText}
         />
 
-        <ModelStatus
-          enabled={useLlm}
-          onEnabledChange={(v) => {
-            if (llmStatus.state === "unsupported") return;
-            setUseLlm(v);
-          }}
-          status={llmStatus}
-          onLoad={handleLoadModel}
-        />
+        <ModelStatus status={llmStatus} onLoad={handleLoadModel} />
 
         <div className="no-print flex flex-wrap items-center gap-3">
           <button
@@ -229,7 +243,7 @@ export default function HomePage() {
             onClick={handleAnalyzeAndTailor}
             className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {busy ? "Tailoring…" : "Analyze & tailor"}
+            {busy ? "Redesigning…" : "Analyze & redesign"}
           </button>
           {error && (
             <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
@@ -254,7 +268,10 @@ export default function HomePage() {
 
         {tailored && (
           <div className="no-print grid gap-3">
-            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4" open>
+            <details
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+              open
+            >
               <summary className="cursor-pointer text-sm font-medium">
                 Jake’s Resume LaTeX (.tex)
               </summary>

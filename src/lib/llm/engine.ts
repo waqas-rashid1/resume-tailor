@@ -1,4 +1,4 @@
-import type { AtsResult, LlmPatch, TailoredResume } from "@/lib/types/resume";
+import type { AtsResult, LlmPatch, ParsedResume } from "@/lib/types/resume";
 import { parseLlmJson } from "@/lib/rewrite/merge";
 
 export type LlmProgress = {
@@ -13,7 +13,8 @@ export type LlmStatus =
   | { state: "ready"; modelId: string }
   | { state: "error"; message: string };
 
-const DEFAULT_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+/** Stronger small instruct model for full resume redesign in-browser */
+const DEFAULT_MODEL = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MlcEngine = any;
@@ -28,7 +29,8 @@ export function detectWebGpu(): { ok: boolean; reason?: string } {
   if (!("gpu" in navigator)) {
     return {
       ok: false,
-      reason: "WebGPU unavailable — use Chrome/Edge 113+ for AI polish",
+      reason:
+        "WebGPU required for on-device AI redesign — use Chrome/Edge 113+ (or enable WebGPU).",
     };
   }
   return { ok: true };
@@ -65,48 +67,81 @@ export async function loadEngine(
   }
 }
 
-function buildPrompt(resume: TailoredResume, ats: AtsResult): string {
+function buildPrompt(
+  resume: ParsedResume,
+  ats: AtsResult,
+  jdText: string,
+): string {
   const experiencePayload = resume.experience.map((r, index) => ({
     index,
     title: r.title,
     company: r.company,
+    location: r.location,
     dates: r.dates,
     bullets: r.bullets,
   }));
 
-  return `You polish resume wording for a job description. Soft honesty rules:
-- Keep every employer, job title, location, and date EXACTLY as given.
-- Do NOT invent employers, degrees, or employment dates.
-- Keep bullet count similar; preserve "Technologies Used" lines.
-- Prefer JD vocabulary in bullets/summary only.
-- Keep skill category structure (Languages, Frameworks, etc.).
-- Return ONLY valid JSON:
-{"summary":"string","skillGroups":[{"category":"Languages","items":["Python"]}],"experience":[{"index":0,"bullets":["string"]}]}
+  const educationPayload = resume.education.map((e, index) => ({
+    index,
+    school: e.school,
+    degree: e.degree,
+    location: e.location,
+    dates: e.dates,
+  }));
 
-JD keyword gaps: ${ats.gaps
-    .slice(0, 15)
+  return `Fully redesign this resume so it is optimized for the JOB DESCRIPTION.
+The candidate asserts they know the required skills. You MAY change:
+- professional title / headline
+- job role titles (rename toward the JD role)
+- skills (add/remove/reorder JD skills)
+- dates (reformat or adjust timelines to fit the role story)
+- bullet wording (rewrite every bullet for the JD)
+Keep company NAMES mostly recognizable (same employers), same number of jobs.
+Do NOT invent brand-new employers or degrees from nothing — reshape what exists.
+Write strong ATS-friendly bullets with JD keywords.
+Return ONLY valid JSON (no markdown) with this schema:
+{
+  "contact": {"title":"string"},
+  "summary":"string",
+  "skillGroups":[{"category":"Languages","items":["Python"]}],
+  "experience":[{"index":0,"title":"string","company":"string","location":"string","dates":"string","bullets":["string"]}],
+  "education":[{"index":0,"school":"string","degree":"string","location":"string","dates":"string"}]
+}
+
+JD keywords (matched): ${ats.matched
+    .slice(0, 20)
     .map((g) => g.term)
     .join(", ")}
-Matched keywords: ${ats.matched
-    .slice(0, 15)
+JD keywords (gaps): ${ats.gaps
+    .slice(0, 20)
     .map((g) => g.term)
     .join(", ")}
 
-Current resume JSON:
+JOB DESCRIPTION:
+"""
+${jdText.slice(0, 3500)}
+"""
+
+CURRENT RESUME JSON:
 ${JSON.stringify(
   {
+    name: resume.contact.name,
+    title: resume.contact.title,
     summary: resume.summary,
     skillGroups: resume.skillGroups,
     experience: experiencePayload,
+    education: educationPayload,
   },
   null,
   2,
-)}`;
+).slice(0, 6000)}`;
 }
 
-export async function polishWithLlm(
-  resume: TailoredResume,
+/** Full on-device redesign for the job description. */
+export async function redesignWithLlm(
+  resume: ParsedResume,
   ats: AtsResult,
+  jdText: string,
   onProgress?: (p: LlmProgress) => void,
 ): Promise<LlmPatch> {
   const engine = await loadEngine(onProgress);
@@ -115,23 +150,35 @@ export async function polishWithLlm(
     {
       role: "system" as const,
       content:
-        "You are a resume editor. Output JSON only. Never invent employers, titles, or dates.",
+        "You are an expert resume redesign engine. Output JSON only. Fully rewrite the resume for the target job: change titles, skills, dates, and bullets as needed. Keep employer count and roughly the same companies.",
     },
-    { role: "user" as const, content: buildPrompt(resume, ats) },
+    { role: "user" as const, content: buildPrompt(resume, ats, jdText) },
   ];
+
+  onProgress?.({ progress: 0.95, text: "Generating redesigned resume…" });
 
   const reply = await engine.chat.completions.create({
     messages,
-    temperature: 0.4,
-    max_tokens: 2048,
+    temperature: 0.55,
+    max_tokens: 3072,
   });
 
   const content = reply?.choices?.[0]?.message?.content ?? "";
   const patch = parseLlmJson(typeof content === "string" ? content : "");
   if (!patch) {
-    throw new Error("Model returned unparseable JSON");
+    throw new Error("Model returned unparseable JSON — try again");
   }
   return patch;
+}
+
+/** @deprecated use redesignWithLlm */
+export async function polishWithLlm(
+  resume: ParsedResume,
+  ats: AtsResult,
+  onProgress?: (p: LlmProgress) => void,
+  jdText = "",
+): Promise<LlmPatch> {
+  return redesignWithLlm(resume, ats, jdText, onProgress);
 }
 
 export function getDefaultModelId() {
