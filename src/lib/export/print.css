@@ -1,0 +1,44 @@
+/* Applied only when printing the tailored resume pane */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #print-resume,
+  #print-resume * {
+    visibility: visible !important;
+  }
+
+  #print-resume {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    padding: 0.6in !important;
+    color: #111 !important;
+    background: #fff !important;
+    font-size: 11pt !important;
+    line-height: 1.45 !important;
+  }
+
+  #print-resume h1 {
+    font-size: 20pt !important;
+    margin: 0 0 4pt !important;
+  }
+
+  #print-resume h2 {
+    font-size: 13pt !important;
+    margin: 14pt 0 6pt !important;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 2pt;
+  }
+
+  #print-resume h3 {
+    font-size: 11.5pt !important;
+    margin: 8pt 0 2pt !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

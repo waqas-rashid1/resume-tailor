@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "../lib/export/print.css";
+
+:root {
+  --background: #f4f7f5;
+  --foreground: #14201b;
+  --surface: #ffffff;
+  --surface-2: #e7eee9;
+  --border: #cfdad3;
+  --muted: #5b6b63;
+  --accent: #0f6b4c;
+  --accent-soft: rgba(15, 107, 76, 0.12);
+}
+
+.dark {
+  --background: #0d1411;
+  --foreground: #e8f0eb;
+  --surface: #15201b;
+  --surface-2: #1e2c26;
+  --border: #2c3d35;
+  --muted: #9bb0a4;
+  --accent: #3dba8a;
+  --accent-soft: rgba(61, 186, 138, 0.18);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(15, 107, 76, 0.12), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(20, 80, 60, 0.08), transparent 50%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), "Segoe UI", sans-serif;
+  min-height: 100%;
+}
+
+.dark body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(61, 186, 138, 0.12), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(20, 80, 60, 0.18), transparent 50%),
+    var(--background);
+}
+
+::selection {
+  background: var(--accent-soft);
+}
