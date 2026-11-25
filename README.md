@@ -1,58 +1,62 @@
 # Resume Tailor
 
-Paste your resume and a job description. Get a tailored version that matches the role — scored for ATS keywords, rewritten on your device, with **no AI API keys**.
+Paste your resume and a job description. Get a version tailored to that role — with an ATS keyword score, on-device rewriting, and **no AI API keys**.
 
-**Live app:** _Deploying…_ (link added after Vercel goes live)
+**Live app:** [https://resume-tailor-three-sepia.vercel.app](https://resume-tailor-three-sepia.vercel.app)
 
-**Repo:** [github.com/waqas-rashid1/resume-tailor](https://github.com/waqas-rashid1/resume-tailor)
-
----
-
-## What it does
-
-1. Paste your current resume
-2. Paste the job description
-3. Click **Analyze & tailor**
-4. Review the match score, keyword gaps, and before/after
-5. Copy Markdown, download `.md`, or use **Print / PDF**
-
-Optional: turn on **on-device AI polish** (Chrome/Edge with WebGPU). Your text stays in the browser.
+**Code:** [github.com/waqas-rashid1/resume-tailor](https://github.com/waqas-rashid1/resume-tailor)
 
 ---
 
-## Why no APIs?
+## How to use
 
-Everything runs in your browser:
+1. Open the live app (or run it locally — see below).
+2. Paste your current resume.
+3. Paste the job description.
+4. Click **Analyze & tailor**.
+5. Check the match score, keyword gaps, and before/after view.
+6. Copy Markdown, download a `.md` file, or use **Print / PDF**.
 
-- Keyword / ATS scoring and rewrite rules always work
-- Optional WebLLM model downloads once to your machine (~1–2GB), then caches
-- Vercel only hosts the website — no server-side AI, no env secrets required
+Optional: turn on **on-device AI polish** (works best in Chrome or Edge with WebGPU). Your resume stays in the browser.
 
 ---
 
-## Quick start (local)
+## What “no APIs” means
+
+| Layer | Where it runs |
+| --- | --- |
+| Website hosting | Vercel (static Next.js app) |
+| Keyword / ATS scoring | Your browser |
+| Rules-based rewrite | Your browser |
+| Optional AI polish | Your browser via WebLLM (model downloads once, then caches) |
+
+Nothing is sent to OpenAI, Anthropic, or any other AI API. No env secrets are required to deploy.
+
+---
+
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Then open [http://localhost:3000](http://localhost:3000).
 
 ```bash
-npm run build   # production build
-npm run start   # serve the build
+npm run build
+npm run start
 ```
 
 ---
 
-## Deploy on Vercel
+## Deploy your own copy
 
-1. Import this GitHub repo in [Vercel](https://vercel.com/new)
-2. Keep the default Next.js settings
-3. Deploy — **no environment variables**
+1. Fork or clone this repo.
+2. Import it in [Vercel](https://vercel.com/new).
+3. Deploy with defaults — **no environment variables**.
 
-Or from the project folder (if the Vercel CLI is logged in):
+Or from this folder (Vercel CLI logged in):
 
 ```bash
 npx vercel --prod
@@ -60,14 +64,12 @@ npx vercel --prod
 
 ---
 
-## Tips
+## Tips for better results
 
-| Topic | Detail |
-| --- | --- |
-| Best results | Use clear section headings: `SUMMARY`, `SKILLS`, `EXPERIENCE`, `EDUCATION` |
-| Honesty | Employers, titles, and dates stay yours. Wording follows the JD. |
-| AI polish | Needs WebGPU (Chrome/Edge). Rules-only mode works everywhere. |
-| History | Saved only in this browser (IndexedDB) — nothing is uploaded. |
+- Use clear headings in your resume text: `SUMMARY`, `SKILLS`, `EXPERIENCE`, `EDUCATION`.
+- Employers, titles, and dates stay yours. Wording is nudged toward the job description.
+- AI polish needs WebGPU. Without it, rules-only mode still works.
+- History is saved only on this device (IndexedDB).
 
 ---
 
@@ -75,7 +77,7 @@ npx vercel --prod
 
 ```
 src/app/           Main page
-src/components/    UI (paste, score, gaps, before/after, export, history)
+src/components/    Paste, score, gaps, before/after, export, history, theme
 src/lib/parse/     Resume parser
 src/lib/ats/       Keyword extract + ATS score
 src/lib/rewrite/   Rules tailor + safe LLM merge
