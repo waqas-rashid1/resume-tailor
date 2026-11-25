@@ -13,14 +13,19 @@ export type LlmStatus =
   | { state: "ready"; modelId: string }
   | { state: "error"; message: string };
 
-/** Stronger small instruct model for full resume redesign in-browser */
-const DEFAULT_MODEL = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
+/** Prefer a smaller model first (more devices succeed); fall back upward if needed */
+const MODEL_CANDIDATES = [
+  "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+  "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+] as const;
+
+const DEFAULT_MODEL = MODEL_CANDIDATES[0];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MlcEngine = any;
 
 let enginePromise: Promise<MlcEngine> | null = null;
-let activeModelId = DEFAULT_MODEL;
+let activeModelId: string = DEFAULT_MODEL;
 
 export function detectWebGpu(): { ok: boolean; reason?: string } {
   if (typeof navigator === "undefined") {
@@ -36,27 +41,54 @@ export function detectWebGpu(): { ok: boolean; reason?: string } {
   return { ok: true };
 }
 
+async function createEngine(
+  modelId: string,
+  onProgress?: (p: LlmProgress) => void,
+): Promise<MlcEngine> {
+  const webllm = await import("@mlc-ai/web-llm");
+  return webllm.CreateMLCEngine(modelId, {
+    initProgressCallback: (report) => {
+      onProgress?.({
+        progress: report.progress ?? 0,
+        text: report.text ?? `Loading ${modelId}…`,
+      });
+    },
+  });
+}
+
 export async function loadEngine(
   onProgress?: (p: LlmProgress) => void,
-  modelId: string = DEFAULT_MODEL,
+  modelId?: string,
 ): Promise<MlcEngine> {
   const gpu = detectWebGpu();
   if (!gpu.ok) throw new Error(gpu.reason ?? "WebGPU required");
 
-  if (enginePromise && activeModelId === modelId) return enginePromise;
+  const requested = modelId ?? activeModelId;
+  if (enginePromise && activeModelId === requested) return enginePromise;
 
-  activeModelId = modelId;
   enginePromise = (async () => {
-    const webllm = await import("@mlc-ai/web-llm");
-    const engine = await webllm.CreateMLCEngine(modelId, {
-      initProgressCallback: (report) => {
+    const order = modelId
+      ? [modelId, ...MODEL_CANDIDATES.filter((m) => m !== modelId)]
+      : [...MODEL_CANDIDATES];
+
+    let lastErr: unknown;
+    for (const id of order) {
+      try {
+        onProgress?.({ progress: 0.02, text: `Trying model ${id}…` });
+        const engine = await createEngine(id, onProgress);
+        activeModelId = id;
+        return engine;
+      } catch (err) {
+        lastErr = err;
         onProgress?.({
-          progress: report.progress ?? 0,
-          text: report.text ?? "Loading model…",
+          progress: 0.05,
+          text: `Failed ${id}; trying next…`,
         });
-      },
-    });
-    return engine;
+      }
+    }
+    throw lastErr instanceof Error
+      ? lastErr
+      : new Error("All on-device models failed to load");
   })();
 
   try {

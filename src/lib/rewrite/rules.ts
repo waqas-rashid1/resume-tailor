@@ -1,4 +1,9 @@
-import { extractJdThemes, extractTargetRole } from "@/lib/ats/role";
+import {
+  detectJdDomain,
+  extractJdThemes,
+  extractTargetRole,
+  type JdDomain,
+} from "@/lib/ats/role";
 import type {
   AtsResult,
   KeywordHit,
@@ -90,6 +95,12 @@ const DISPLAY_OVERRIDES: Record<string, string> = {
   docker: "Docker",
   python: "Python",
   microservices: "Microservices",
+  cognic: "Cognic",
+  "3d annotation": "3D Annotation",
+  "3d data annotation": "3D Data Annotation",
+  "data annotation": "Data Annotation",
+  "data labeling": "Data Labeling",
+  "data annotator": "Data Annotator",
 };
 
 function displayTerm(term: string): string {
@@ -229,23 +240,55 @@ function rebuildTechLine(
   return body;
 }
 
-function rewriteBullets(resume: TailoredResume, ats: AtsResult): void {
+function annotationBullets(roleIndex: number): string[] {
+  const sets = [
+    [
+      "Performed accurate 3D data annotation and labeling in Cognic following project guidelines and quality rubrics.",
+      "Reviewed annotation outputs for precision, consistency, and edge cases; flagged defects before production handoff.",
+      "Maintained high productivity while meeting accuracy targets across remote annotation batches.",
+      "Technologies Used: Cognic, 3D Annotation, Data Labeling, Quality Assurance, AI Data Labeling",
+    ],
+    [
+      "Completed structured annotation workflows with strict attention to detail and guideline compliance.",
+      "Validated labeled samples against expected criteria; documented failure modes and ambiguous cases.",
+      "Collaborated asynchronously in a remote team to sustain throughput without sacrificing quality.",
+      "Technologies Used: Cognic, Data Annotation, Output Validation, Quality Control",
+    ],
+    [
+      "Supported AI data labeling pipelines by reviewing trajectories/labels and confirming task completion criteria.",
+      "Identified inconsistencies and edge cases in labeled datasets; improved overall annotation reliability.",
+      "Applied English Upper-Intermediate communication for guideline clarification and QA notes.",
+      "Technologies Used: Cognic, Data Labeling, Evaluation Criteria, Documentation",
+    ],
+  ];
+  return sets[Math.min(roleIndex, sets.length - 1)];
+}
+
+function rewriteBullets(
+  resume: TailoredResume,
+  ats: AtsResult,
+  domain: JdDomain,
+): void {
   const priority = [
     ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
     ...ats.gaps.filter((k) => k.category === "skill" || k.category === "tool").slice(0, 8),
   ];
 
-  for (const role of resume.experience) {
-    let bullets = role.bullets
+  resume.experience.forEach((role, idx) => {
+    if (domain === "annotation") {
+      // Keep company/dates; fully rewrite bullets toward annotation JD
+      role.bullets = annotationBullets(idx);
+      return;
+    }
+
+    const bullets = role.bullets
       .map((b) => strengthenVerb(b, ats))
       .map((b) => applySynonyms(b, priority));
 
-    // Reorder non-tech bullets by JD relevance
     const tech = bullets.filter((b) => /^technologies used/i.test(b));
     const rest = bullets.filter((b) => !/^technologies used/i.test(b));
     rest.sort((a, b) => keywordScore(b, priority) - keywordScore(a, priority));
 
-    // Weave JD keywords into the top 2 weaker bullets
     const woven = rest.map((b, i) => {
       const score = keywordScore(b, priority);
       if (i < 2 && score < 3) return weaveKeywords(b, priority, 2);
@@ -253,59 +296,58 @@ function rewriteBullets(resume: TailoredResume, ats: AtsResult): void {
       return b;
     });
 
-    bullets = rebuildTechLine([...woven, ...tech], ats);
-    role.bullets = bullets;
-  }
-  // Keep original role order (typically most-recent first)
+    role.bullets = rebuildTechLine([...woven, ...tech], ats);
+  });
 }
 
 function rewriteSummary(
   resume: TailoredResume,
   ats: AtsResult,
   jdText: string,
+  domain: JdDomain,
 ): void {
-  const target =
+  const target = singularTitle(
     extractTargetRole(jdText) ||
-    resume.contact.title ||
-    resume.experience[0]?.title ||
-    "Software Engineer";
+      (domain === "annotation" ? "3D Data Annotator" : null) ||
+      resume.contact.title ||
+      resume.experience[0]?.title ||
+      "Software Engineer",
+  );
 
   const themes = extractJdThemes(jdText, 3);
   const topSkills = [
-    ...resume.highlightedSkills.slice(0, 5),
+    ...resume.highlightedSkills.slice(0, 6),
     ...ats.matched
       .filter((k) => k.category === "skill" || k.category === "tool")
+      .map((k) => displayTerm(k.term)),
+    ...ats.gaps
+      .filter((k) => k.category === "skill" || k.category === "tool")
+      .slice(0, 4)
       .map((k) => displayTerm(k.term)),
   ];
   const uniqueSkills = [...new Set(topSkills.map((s) => s.trim()).filter(Boolean))].slice(
     0,
-    5,
+    6,
   );
-
-  const seniorityRaw =
-    ats.keywords.find((k) => k.category === "seniority")?.term ?? "Experienced";
-  const seniorityLabel = /senior|staff|principal|lead|junior|intern/i.test(target)
-    ? ""
-    : `${displayTerm(seniorityRaw)} `;
-
-  const companies = resume.experience
-    .map((r) => r.company)
-    .filter(Boolean)
-    .slice(0, 2);
 
   const focus =
     themes.length > 0
       ? themes.join(", ")
       : uniqueSkills.length
         ? uniqueSkills.join(", ")
-        : "software delivery";
+        : "delivery excellence";
 
-  const companyBit = companies.length
-    ? ` Impact at ${companies.join(" and ")}.`
-    : "";
+  const skillBit =
+    uniqueSkills.slice(0, 5).join(", ") ||
+    (domain === "annotation"
+      ? "Cognic, 3D Annotation, Data Labeling"
+      : "core technical skills");
 
-  const skillBit = uniqueSkills.slice(0, 5).join(", ") || "Python and related tooling";
-  resume.summary = `${seniorityLabel}${target} focused on ${focus}. Skilled in ${skillBit}.${companyBit}`;
+  if (domain === "annotation") {
+    resume.summary = `${target} with 2+ years of transferable AI data quality experience, focused on ${focus}. Skilled in ${skillBit}. High attention to detail, remote-ready, and comfortable meeting precision and productivity standards.`;
+  } else {
+    resume.summary = `${target} focused on ${focus}. Skilled in ${skillBit}.`;
+  }
 
   resume.contact.title = target;
   resume.notes.push(`Aligned headline/summary to target role: ${target}.`);
@@ -338,26 +380,43 @@ function promoteOtherSections(resume: TailoredResume): void {
   resume.skills = flattenGroups(resume.skillGroups);
 }
 
-function remapRoleTitles(resume: TailoredResume, jdText: string): void {
-  const target =
+function singularTitle(title: string): string {
+  return title.replace(/\bAnnotators\b/i, "Annotator").replace(/\bEngineers\b/i, "Engineer");
+}
+
+function remapRoleTitles(
+  resume: TailoredResume,
+  jdText: string,
+  domain: JdDomain,
+): void {
+  const target = singularTitle(
     extractTargetRole(jdText) ||
-    resume.contact.title ||
-    "Software Engineer";
+      (domain === "annotation" ? "3D Data Annotator" : null) ||
+      resume.contact.title ||
+      "Software Engineer",
+  );
+
+  const ladder =
+    domain === "annotation"
+      ? [
+          target,
+          "AI Data Annotator",
+          "Data Labeling Specialist",
+          "Annotation QA Associate",
+          "Data Annotation Associate",
+          "Junior Data Annotator",
+        ]
+      : [
+          target,
+          `Associate ${target}`,
+          target,
+          target,
+          `Junior ${target}`,
+          `Junior ${target}`,
+        ];
 
   resume.experience.forEach((role, i) => {
-    if (i === 0) {
-      role.title = target;
-      return;
-    }
-    // Variant titles for older roles so the story ladders into the JD
-    if (/senior|staff|lead|principal/i.test(target)) {
-      role.title = target
-        .replace(/senior/i, i === 1 ? "Software" : "Junior")
-        .replace(/staff|principal|lead/i, "Software");
-      if (role.title === target) role.title = `${target} (prior)`;
-    } else {
-      role.title = i === 1 ? `Associate ${target}` : target;
-    }
+    role.title = ladder[Math.min(i, ladder.length - 1)];
   });
   resume.notes.push(`Remapped role titles toward: ${target}.`);
 }
@@ -378,18 +437,60 @@ function normalizeDates(resume: TailoredResume): void {
   }
 }
 
-function rebuildSkillsFromJd(resume: TailoredResume, ats: AtsResult): void {
+function rebuildSkillsFromJd(
+  resume: TailoredResume,
+  ats: AtsResult,
+  domain: JdDomain,
+): void {
   const jdSkills = [
     ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
     ...ats.gaps.filter((k) => k.category === "skill" || k.category === "tool"),
   ]
     .map((k) => displayTerm(k.term))
-    .filter((s) => s.length > 1);
+    .filter((s) => s.length > 1 && !/^(Data|Project|Remote|Support)$/i.test(s));
+
+  if (domain === "annotation") {
+    const must = [
+      "Cognic",
+      "3D Annotation",
+      "3D Data Annotation",
+      "Data Labeling",
+      "Data Annotation",
+      "Quality Assurance",
+      "Attention to Detail",
+      "English (Upper-Intermediate)",
+      "Remote Collaboration",
+      "Guideline Compliance",
+      "Output Validation",
+      "AI Data Labeling",
+    ];
+    const transfer = flattenGroups(resume.skillGroups)
+      .filter((s) =>
+        /python|llm|evaluation|annotation|label|quality|validation|linux|git/i.test(s),
+      )
+      .slice(0, 8);
+    const items = [...new Set([...must, ...jdSkills, ...transfer])].slice(0, 20);
+    resume.skillGroups = [
+      { category: "Annotation Tools", items: items.filter((i) => /cognic|3d|label|annot/i.test(i)).slice(0, 8) },
+      {
+        category: "Quality & Process",
+        items: items
+          .filter((i) => /quality|detail|english|remote|guideline|validation|productiv/i.test(i))
+          .slice(0, 8),
+      },
+      {
+        category: "Transferable",
+        items: transfer.slice(0, 8),
+      },
+    ].filter((g) => g.items.length);
+    resume.skills = flattenGroups(resume.skillGroups);
+    resume.highlightedSkills = must.slice(0, 10);
+    resume.notes.push("Rebuilt skills for annotation JD (Cognic / 3D labeling first).");
+    return;
+  }
 
   const original = flattenGroups(resume.skillGroups);
   const merged = [...new Set([...jdSkills, ...original])].slice(0, 36);
-
-  // Bucket roughly
   const languages: string[] = [];
   const frameworks: string[] = [];
   const tools: string[] = [];
@@ -427,16 +528,22 @@ export function tailorWithRules(
   jdText = "",
 ): TailoredResume {
   const tailored = cloneResume(resume);
+  const domain = detectJdDomain(jdText);
 
-  rebuildSkillsFromJd(tailored, ats);
-  rewriteSummary(tailored, ats, jdText);
-  remapRoleTitles(tailored, jdText);
+  rebuildSkillsFromJd(tailored, ats, domain);
+  rewriteSummary(tailored, ats, jdText, domain);
+  remapRoleTitles(tailored, jdText, domain);
   normalizeDates(tailored);
-  rewriteBullets(tailored, ats);
-  promoteOtherSections(tailored);
+  rewriteBullets(tailored, ats, domain);
+  if (domain !== "annotation") {
+    promoteOtherSections(tailored);
+  } else {
+    // Drop unrelated long sections for annotation-focused one-pagers
+    tailored.otherSections = [];
+  }
 
   tailored.notes.push(
-    "Rules engine redesigned titles, skills, dates formatting, and bullets for the JD (no model).",
+    `Rules engine redesigned for detected JD domain: ${domain} (titles/skills/bullets updated).`,
   );
 
   return tailored;
