@@ -4,25 +4,26 @@ export function extractTargetRole(jdText: string): string | null {
   if (!text) return null;
 
   const patterns = [
-    /(?:job\s*title|position|role)\s*[:\-–—]\s*([^\n|]{4,80})/i,
+    /(?:role|job|position)\s*title\s*[:\-–—]\s*([^\n|]{4,80})/i,
+    /(?:job\s*title|position)\s*[:\-–—]\s*([^\n|]{4,80})/i,
+    /\b((?:AI\s+)?(?:\d+[Dd]\s+)?Data\s+Annotators?)\b/i,
+    /\b(Technical Support Specialists?)\b/i,
+    /\b(Customer Support Specialists?)\b/i,
+    /\b((?:\d+[Dd]\s+)?Annotators?)\b/i,
     /about the role:\s*as (?:an?\s+)?([A-Za-z0-9][^\n,]{3,70}?)(?:,|\s+you\b)/i,
     /as (?:an?\s+)?([A-Za-z][A-Za-z0-9 /&+-]{3,60}?),\s+you will/i,
+    /^#{1,3}\s*([^\n]{4,80})$/m,
     /looking for (?:experienced\s+)?([A-Za-z0-9][^\n.,]{3,70}?)(?:\s+for\s+a|\s+with\s|\.|$)/i,
     /hiring (?:an?\s+|our\s+)?([^\n.]{4,70})/i,
     /we\s+are\s+(?:hiring|looking\s+for)\s+(?:an?\s+|our\s+)?([^\n.]{4,80})/i,
     /seeking\s+(?:an?\s+)?([^\n.]{4,70})/i,
-    /\b((?:\d+[Dd]\s+)?Data\s+Annotators?)\b/i,
-    /\b(Technical Support Specialists?)\b/i,
-    /\b(Customer Support Specialists?)\b/i,
-    /\b((?:\d+[Dd]\s+)?Annotators?)\b/i,
-    /^#{1,3}\s*([^\n]{4,80})$/m,
   ];
 
   for (const re of patterns) {
     const m = text.match(re);
     if (m?.[1]) {
       const cleaned = cleanTitle(m[1]);
-      if (cleaned) return cleaned;
+      if (cleaned && isPlausibleTitle(cleaned)) return cleaned;
     }
   }
 
@@ -35,19 +36,14 @@ export function extractTargetRole(jdText: string): string | null {
   for (const line of firstLines) {
     if (line.length > 60 || line.length < 6) continue;
     if (
-      /https?:|@|requirements|responsibilities|about\s+(us|the\s+role)|description|overview|who we are|what you|location|pakistan|remote/i.test(
+      /https?:|@|requirements|responsibilities|about\s+(us|the\s+(role|job))|description|overview|who (we|this)|what you|location|pakistan|remote|contractor|role type/i.test(
         line,
       )
     ) {
       continue;
     }
-    if (
-      /engineer|developer|specialist|manager|analyst|architect|scientist|evaluator|lead|annotator|annotation|labeler|labeller|coordinator|operator|support|associate/i.test(
-        line,
-      )
-    ) {
-      return cleanTitle(line);
-    }
+    const cleaned = cleanTitle(line);
+    if (cleaned && isPlausibleTitle(cleaned)) return cleaned;
   }
 
   return null;
@@ -59,16 +55,39 @@ function cleanTitle(raw: string): string | null {
     .replace(/[|·•].*$/, "")
     .replace(/\s+[-–—]\s+.*$/, "")
     .replace(/\(.*?\)/g, "")
-    .replace(/^(experienced|an|a|our)\s+/i, "")
+    .replace(/^(experienced|an|a|our|the)\s+/i, "")
     .replace(/[,:]+$/, "")
     .trim();
-  t = t.replace(/\s+(for a remote project|to join.*)$/i, "").trim();
+  t = t.replace(/\s+(for a remote project|to join.*|with prior.*)$/i, "").trim();
   if (t.length < 4 || t.length > 70) return null;
   if (t === t.toUpperCase() && t.length > 4) {
     t = t.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
   }
-  t = t.replace(/\b3d\b/gi, "3D");
+  t = t.replace(/\b3d\b/gi, "3D").replace(/\bAi\b/g, "AI");
   return t;
+}
+
+/** Reject prose fragments mistaken for job titles. */
+function isPlausibleTitle(title: string): boolean {
+  const t = title.trim();
+  if (
+    /\b(individuals?|people|candidates?|someone|applicants?|talent|folks|professionals)\b/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  if (
+    /^(detail[- ]oriented|experienced|motivated|passionate|reliable|flexible|independent)\b/i.test(
+      t,
+    )
+  ) {
+    return false;
+  }
+  if (t.split(/\s+/).length > 6) return false;
+  return /engineer|developer|specialist|manager|analyst|architect|scientist|evaluator|annotator|labeler|labeller|coordinator|operator|support|associate|designer|consultant|lead|intern|officer|writer|moderator|tester|\bqa\b|annotat/i.test(
+    t,
+  );
 }
 
 export function extractJdThemes(jdText: string, limit = 4): string[] {
@@ -81,6 +100,10 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
     ["support hotline", "voice/hotline support"],
     ["email", "email support"],
     ["3d annotation", "3D data annotation"],
+    ["categorize text", "text categorization and labeling"],
+    ["highlight", "entity highlighting and labeling"],
+    ["ai-generated", "AI response quality evaluation"],
+    ["entit", "entity labeling"],
     ["data annotation", "AI data annotation"],
     ["data labeling", "AI data labeling"],
     ["cognic", "Cognic annotation workflows"],
@@ -88,6 +111,7 @@ export function extractJdThemes(jdText: string, limit = 4): string[] {
     ["llm evaluation", "LLM evaluation"],
     ["benchmark", "AI benchmarking"],
     ["troubleshoot", "technical troubleshooting"],
+    ["machine learning", "machine learning data quality"],
     ["fastapi", "FastAPI services"],
     ["django", "Django backends"],
     ["python", "Python engineering"],
@@ -128,6 +152,22 @@ export type JdDomain =
   | "backend"
   | "fullstack"
   | "generic";
+
+export type AnnotationFlavor = "cognic3d" | "text" | "general";
+
+/** Subtype for annotation JDs — drives skills/bullets from JD content. */
+export function detectAnnotationFlavor(jdText: string): AnnotationFlavor {
+  const t = jdText.toLowerCase();
+  if (/cognic|3d\s*data\s*annot|3d\s*annot/.test(t)) return "cognic3d";
+  if (
+    /categorize text|text categor|highlight\s+(?:specific\s+)?entit|entit(?:y|ies)|ai-generated response|evaluate ai|nlp|natural language|content moderat/.test(
+      t,
+    )
+  ) {
+    return "text";
+  }
+  return "general";
+}
 
 export function detectJdDomain(jdText: string): JdDomain {
   const t = jdText.toLowerCase();

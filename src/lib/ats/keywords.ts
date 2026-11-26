@@ -78,7 +78,14 @@ const PHRASE_BANK = [
   "data labeling",
   "data labelling",
   "data annotator",
+  "ai data annotator",
   "ai data labeling",
+  "text categorization",
+  "entity labeling",
+  "entity highlighting",
+  "ai response evaluation",
+  "labeling guidelines",
+  "content moderation",
   "computer vision",
   "cognic",
   "quality assurance",
@@ -166,13 +173,15 @@ export function extractKeywords(jdText: string): KeywordHit[] {
     }
   }
 
-  // Capitalized product/tool names (e.g. Cognic) — skip generic headings
+  // Capitalized product/tool names (e.g. Cognic) — skip generic headings / glued paste
   for (const m of jdText.matchAll(/\b([A-Z][a-zA-Z0-9+]{2,24})\b/g)) {
     const raw = m[1];
     const lower = raw.toLowerCase();
     if (STOPWORDS.has(lower)) continue;
+    // Glued words from bad paste: ResearchingWe, WorksYou, Do1
+    if (/[a-z][A-Z]/.test(raw) || /\d$/.test(raw)) continue;
     if (
-      /^(About|Project|Requirements|Overview|Remote|English|Quality|Tech|Work|Hiring|Short|Agreement|Training|Start|Perform|Complete|Maintain|Experience|Tool|Proficiency|Mandatory|Level|Mindset|Setup|Format|Schedule|Flexible|Key|Responsibilities|Hiring|Certification|Flow|Data|Annotators|Annotator|Support|Artificial|Intelligence)$/i.test(
+      /^(About|Project|Requirements|Overview|Remote|English|Quality|Tech|Work|Hiring|Short|Agreement|Training|Start|Perform|Complete|Maintain|Experience|Tool|Proficiency|Mandatory|Level|Mindset|Setup|Format|Schedule|Flexible|Key|Responsibilities|Hiring|Certification|Flow|Data|Annotators|Annotator|Support|Artificial|Intelligence|Role|Title|Type|Location|Contractor|Who|What|How|For)$/i.test(
         raw,
       )
     ) {
@@ -183,6 +192,13 @@ export function extractKeywords(jdText: string): KeywordHit[] {
       continue;
     }
     addHit(map, lower === "cognic" ? "cognic" : raw, 3.5, "tool");
+  }
+
+  // Drop residual glued / garbage tokens
+  for (const key of [...map.keys()]) {
+    if (/[a-z][A-Z]/.test(key) || /^(researchingwe|worksyou|forwe|do\d+)$/i.test(key)) {
+      map.delete(key);
+    }
   }
 
   for (const s of SENIORITY) {
@@ -209,12 +225,20 @@ export function extractKeywords(jdText: string): KeywordHit[] {
   const allowSingleton =
     /annotation|annotator|labeling|labelling|cognic|benchmark|fastapi|django|python|docker|kubernetes|postgres|mongodb|pytorch|tensorflow|selenium|pytest|graphql|microservices|3d/;
 
+  const noiseTokens = new Set(["data", "remote", "project", "model", "models", "work", "batch"]);
   for (const [token, count] of freq) {
     if (map.has(token)) continue;
-    if (STOPWORDS.has(token)) continue;
+    if (STOPWORDS.has(token) || noiseTokens.has(token)) continue;
     if (token.length < 4 && !allowSingleton.test(token)) continue;
     if (!allowSingleton.test(token) && count < 3) continue;
     addHit(map, token, Math.min(2 + count * 0.15, 3), "domain");
+  }
+
+  // Prefer phrases over bare noisy singles when both exist
+  for (const bare of ["data", "annotation", "labeling", "annotator", "labeled"]) {
+    if ([...map.keys()].some((k) => k !== bare && k.includes(bare))) {
+      map.delete(bare);
+    }
   }
 
   return [...map.values()].sort((a, b) => b.weight - a.weight).slice(0, 40);

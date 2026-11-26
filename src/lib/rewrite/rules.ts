@@ -1,8 +1,10 @@
 import {
+  detectAnnotationFlavor,
   detectJdDomain,
   extractJdThemes,
   extractRequiredYears,
   extractTargetRole,
+  type AnnotationFlavor,
   type JdDomain,
 } from "@/lib/ats/role";
 import type {
@@ -102,6 +104,11 @@ const DISPLAY_OVERRIDES: Record<string, string> = {
   "data annotation": "Data Annotation",
   "data labeling": "Data Labeling",
   "data annotator": "Data Annotator",
+  "ai data annotator": "AI Data Annotator",
+  "ai data labeling": "AI Data Labeling",
+  "text categorization": "Text Categorization",
+  "entity labeling": "Entity Labeling",
+  "ai response evaluation": "AI Response Evaluation",
 };
 
 function displayTerm(term: string): string {
@@ -241,8 +248,8 @@ function rebuildTechLine(
   return body;
 }
 
-function annotationBullets(roleIndex: number): string[] {
-  const sets = [
+function annotationBullets(roleIndex: number, flavor: AnnotationFlavor): string[] {
+  const cognic3d = [
     [
       "Performed accurate 3D data annotation and labeling in Cognic following project guidelines and quality rubrics.",
       "Reviewed annotation outputs for precision, consistency, and edge cases; flagged defects before production handoff.",
@@ -250,18 +257,68 @@ function annotationBullets(roleIndex: number): string[] {
       "Technologies Used: Cognic, 3D Annotation, Data Labeling, Quality Assurance, AI Data Labeling",
     ],
     [
-      "Completed structured annotation workflows with strict attention to detail and guideline compliance.",
-      "Validated labeled samples against expected criteria; documented failure modes and ambiguous cases.",
+      "Completed structured Cognic annotation workflows with strict attention to detail and guideline compliance.",
+      "Validated labeled 3D samples against expected criteria; documented failure modes and ambiguous cases.",
       "Collaborated asynchronously in a remote team to sustain throughput without sacrificing quality.",
-      "Technologies Used: Cognic, Data Annotation, Output Validation, Quality Control",
+      "Technologies Used: Cognic, 3D Data Annotation, Output Validation, Quality Control",
     ],
     [
-      "Supported AI data labeling pipelines by reviewing trajectories/labels and confirming task completion criteria.",
+      "Supported AI data labeling pipelines by reviewing Cognic labels and confirming task completion criteria.",
       "Identified inconsistencies and edge cases in labeled datasets; improved overall annotation reliability.",
-      "Applied English Upper-Intermediate communication for guideline clarification and QA notes.",
+      "Applied clear written communication for guideline clarification and QA notes on annotation batches.",
       "Technologies Used: Cognic, Data Labeling, Evaluation Criteria, Documentation",
     ],
   ];
+
+  const text = [
+    [
+      "Completed remote data annotation assignments: categorizing text, highlighting entities, and labeling datasets for ML training.",
+      "Evaluated AI-generated responses for quality, accuracy, and guideline compliance; flagged unsafe or low-quality outputs.",
+      "Adapted quickly to evolving labeling guidelines while working independently at high throughput.",
+      "Technologies Used: Data Annotation, Data Labeling, Text Categorization, Entity Labeling, AI Response Evaluation",
+    ],
+    [
+      "Labeled diverse text and entity tasks on a remote annotation platform, following batch-specific instructions.",
+      "Performed quality checks on annotated samples; documented ambiguous cases and edge conditions for reviewers.",
+      "Maintained consistent accuracy while fitting asynchronous annotation work around flexible schedules.",
+      "Technologies Used: Data Labeling, Entity Highlighting, Quality Assurance, Labeling Guidelines, Remote Platforms",
+    ],
+    [
+      "Supported machine learning data pipelines by producing high-quality labeled examples across subject domains.",
+      "Reviewed model outputs and annotation queues for completeness, consistency, and task completion criteria.",
+      "Applied strong attention to detail as a freelance-style labeler / QA contributor on rolling annotation projects.",
+      "Technologies Used: AI Data Annotation, Content Review, Output Validation, Machine Learning Data",
+    ],
+    [
+      "Processed independent annotation batches covering text classification, entity spans, and response-quality ratings.",
+      "Escalated unclear guidelines with precise notes so labeling standards stayed consistent across the team.",
+      "Improved personal throughput while keeping error rates low against published evaluation rubrics.",
+      "Technologies Used: Data Annotation, Text Labeling, QA Testing, Guideline Compliance",
+    ],
+  ];
+
+  const general = [
+    [
+      "Performed accurate data annotation and labeling following project guidelines and quality rubrics.",
+      "Reviewed annotation outputs for precision, consistency, and edge cases before handoff.",
+      "Maintained high productivity on remote annotation batches while meeting accuracy targets.",
+      "Technologies Used: Data Annotation, Data Labeling, Quality Assurance, AI Data Labeling",
+    ],
+    [
+      "Completed structured annotation workflows with strict attention to detail and guideline compliance.",
+      "Validated labeled samples against expected criteria; documented failure modes and ambiguous cases.",
+      "Collaborated asynchronously in a remote team to sustain throughput without sacrificing quality.",
+      "Technologies Used: Data Annotation, Output Validation, Quality Control, Remote Collaboration",
+    ],
+    [
+      "Supported AI data labeling pipelines by reviewing labels and confirming task completion criteria.",
+      "Identified inconsistencies and edge cases in labeled datasets; improved annotation reliability.",
+      "Applied clear written communication for guideline clarification and QA notes.",
+      "Technologies Used: Data Labeling, Evaluation Criteria, Documentation, Attention to Detail",
+    ],
+  ];
+
+  const sets = flavor === "cognic3d" ? cognic3d : flavor === "text" ? text : general;
   return sets[Math.min(roleIndex, sets.length - 1)];
 }
 
@@ -299,15 +356,18 @@ function rewriteBullets(
   resume: TailoredResume,
   ats: AtsResult,
   domain: JdDomain,
+  jdText = "",
 ): void {
   const priority = [
     ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
     ...ats.gaps.filter((k) => k.category === "skill" || k.category === "tool").slice(0, 8),
   ];
+  const annotationFlavor =
+    domain === "annotation" ? detectAnnotationFlavor(jdText) : "general";
 
   resume.experience.forEach((role, idx) => {
     if (domain === "annotation") {
-      role.bullets = annotationBullets(idx);
+      role.bullets = annotationBullets(idx, annotationFlavor);
       return;
     }
     if (domain === "support") {
@@ -340,9 +400,12 @@ function rewriteSummary(
   jdText: string,
   domain: JdDomain,
 ): void {
+  const flavor = domain === "annotation" ? detectAnnotationFlavor(jdText) : null;
+  const annotationDefault =
+    flavor === "cognic3d" ? "3D Data Annotator" : "AI Data Annotator";
   const target = singularTitle(
     extractTargetRole(jdText) ||
-      (domain === "annotation" ? "3D Data Annotator" : null) ||
+      (domain === "annotation" ? annotationDefault : null) ||
       (domain === "support" ? "Technical Support Specialist" : null) ||
       resume.contact.title ||
       resume.experience[0]?.title ||
@@ -375,7 +438,9 @@ function rewriteSummary(
   const skillBit =
     uniqueSkills.slice(0, 5).join(", ") ||
     (domain === "annotation"
-      ? "Cognic, 3D Annotation, Data Labeling"
+      ? flavor === "cognic3d"
+        ? "Cognic, 3D Annotation, Data Labeling"
+        : "Data Annotation, Data Labeling, Quality Assurance"
       : domain === "support"
         ? "Live Chat, Email Support, Technical Troubleshooting"
         : "core technical skills");
@@ -437,9 +502,12 @@ function remapRoleTitles(
   jdText: string,
   domain: JdDomain,
 ): void {
+  const flavor = domain === "annotation" ? detectAnnotationFlavor(jdText) : null;
+  const annotationDefault =
+    flavor === "cognic3d" ? "3D Data Annotator" : "AI Data Annotator";
   const target = singularTitle(
     extractTargetRole(jdText) ||
-      (domain === "annotation" ? "3D Data Annotator" : null) ||
+      (domain === "annotation" ? annotationDefault : null) ||
       (domain === "support" ? "Technical Support Specialist" : null) ||
       resume.contact.title ||
       "Software Engineer",
@@ -447,14 +515,23 @@ function remapRoleTitles(
 
   const ladder =
     domain === "annotation"
-      ? [
-          target,
-          "AI Data Annotator",
-          "Data Labeling Specialist",
-          "Annotation QA Associate",
-          "Data Annotation Associate",
-          "Junior Data Annotator",
-        ]
+      ? flavor === "cognic3d"
+        ? [
+            target,
+            "AI Data Annotator",
+            "Data Labeling Specialist",
+            "Annotation QA Associate",
+            "Data Annotation Associate",
+            "Junior Data Annotator",
+          ]
+        : [
+            target,
+            "Data Labeling Specialist",
+            "Annotation QA Associate",
+            "AI Response Evaluator",
+            "Data Annotation Associate",
+            "Junior Data Annotator",
+          ]
       : domain === "support"
         ? [
             target,
@@ -593,6 +670,7 @@ function rebuildSkillsFromJd(
   resume: TailoredResume,
   ats: AtsResult,
   domain: JdDomain,
+  jdText = "",
 ): void {
   const jdSkills = [
     ...ats.matched.filter((k) => k.category === "skill" || k.category === "tool"),
@@ -602,32 +680,70 @@ function rebuildSkillsFromJd(
     .filter((s) => s.length > 1 && !/^(Data|Project|Remote|Support)$/i.test(s));
 
   if (domain === "annotation") {
-    const must = [
-      "Cognic",
-      "3D Annotation",
-      "3D Data Annotation",
-      "Data Labeling",
-      "Data Annotation",
-      "Quality Assurance",
-      "Attention to Detail",
-      "English (Upper-Intermediate)",
-      "Remote Collaboration",
-      "Guideline Compliance",
-      "Output Validation",
-      "AI Data Labeling",
-    ];
+    const flavor = detectAnnotationFlavor(jdText);
+    const must =
+      flavor === "cognic3d"
+        ? [
+            "Cognic",
+            "3D Annotation",
+            "3D Data Annotation",
+            "Data Labeling",
+            "Data Annotation",
+            "Quality Assurance",
+            "Attention to Detail",
+            "English (Upper-Intermediate)",
+            "Remote Collaboration",
+            "Guideline Compliance",
+            "Output Validation",
+            "AI Data Labeling",
+          ]
+        : flavor === "text"
+          ? [
+              "Data Annotation",
+              "Data Labeling",
+              "Text Categorization",
+              "Entity Labeling",
+              "AI Response Evaluation",
+              "Labeling Guidelines",
+              "Quality Assurance",
+              "Attention to Detail",
+              "Remote Annotation Platforms",
+              "Machine Learning Data",
+              "Content Review",
+              "Output Validation",
+            ]
+          : [
+              "Data Annotation",
+              "Data Labeling",
+              "Quality Assurance",
+              "Attention to Detail",
+              "Guideline Compliance",
+              "Output Validation",
+              "Remote Collaboration",
+              "AI Data Labeling",
+              "Machine Learning Data",
+            ];
     const transfer = flattenGroups(resume.skillGroups)
       .filter((s) =>
         /python|llm|evaluation|annotation|label|quality|validation|linux|git/i.test(s),
       )
       .slice(0, 8);
-    const items = [...new Set([...must, ...jdSkills, ...transfer])].slice(0, 20);
+    const toolsFilter =
+      flavor === "cognic3d"
+        ? /cognic|3d|label|annot/i
+        : /label|annot|text|entit|response|categor|moder|platform|machine/i;
+    const items = [...new Set([...must, ...jdSkills, ...transfer])].slice(0, 22);
     resume.skillGroups = [
-      { category: "Annotation Tools", items: items.filter((i) => /cognic|3d|label|annot/i.test(i)).slice(0, 8) },
+      {
+        category: flavor === "cognic3d" ? "Annotation Tools" : "Annotation Skills",
+        items: items.filter((i) => toolsFilter.test(i)).slice(0, 10),
+      },
       {
         category: "Quality & Process",
         items: items
-          .filter((i) => /quality|detail|english|remote|guideline|validation|productiv/i.test(i))
+          .filter((i) =>
+            /quality|detail|english|remote|guideline|validation|productiv|independ/i.test(i),
+          )
           .slice(0, 8),
       },
       {
@@ -637,7 +753,13 @@ function rebuildSkillsFromJd(
     ].filter((g) => g.items.length);
     resume.skills = flattenGroups(resume.skillGroups);
     resume.highlightedSkills = must.slice(0, 10);
-    resume.notes.push("Rebuilt skills for annotation JD (Cognic / 3D labeling first).");
+    resume.notes.push(
+      flavor === "cognic3d"
+        ? "Rebuilt skills for annotation JD (Cognic / 3D labeling)."
+        : flavor === "text"
+          ? "Rebuilt skills for annotation JD (text/entity/AI-response labeling)."
+          : "Rebuilt skills for general data annotation JD.",
+    );
     return;
   }
 
@@ -734,11 +856,11 @@ export function tailorWithRules(
     (r) => (r.company || r.dates) && r.title && r.bullets.length > 0,
   );
 
-  rebuildSkillsFromJd(tailored, ats, domain);
+  rebuildSkillsFromJd(tailored, ats, domain, jdText);
   rewriteSummary(tailored, ats, jdText, domain);
   remapRoleTitles(tailored, jdText, domain);
   reshapeExperienceTimeline(tailored, jdText);
-  rewriteBullets(tailored, ats, domain);
+  rewriteBullets(tailored, ats, domain, jdText);
   if (domain === "annotation" || domain === "support") {
     // Keep Jake one-pager focused — drop unrelated long sections
     tailored.otherSections = [];
