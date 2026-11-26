@@ -38,7 +38,35 @@ export function detectWebGpu(): { ok: boolean; reason?: string } {
         "WebGPU required for on-device AI redesign — use Chrome/Edge 113+ (or enable WebGPU).",
     };
   }
+  // Sync check only — call probeWebGpu() before loading a model
   return { ok: true };
+}
+
+/** Async probe: navigator.gpu existing ≠ a usable adapter. */
+export async function probeWebGpu(): Promise<{ ok: boolean; reason?: string }> {
+  const basic = detectWebGpu();
+  if (!basic.ok) return basic;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const gpu = (navigator as any).gpu;
+    if (!gpu?.requestAdapter) {
+      return { ok: false, reason: "WebGPU adapter API unavailable in this browser." };
+    }
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) {
+      return {
+        ok: false,
+        reason:
+          "No WebGPU adapter (GPU blocked, remote session, or unsupported drivers). Rules redesign still works.",
+      };
+    }
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : "WebGPU probe failed",
+    };
+  }
 }
 
 async function createEngine(
@@ -104,68 +132,60 @@ function buildPrompt(
   ats: AtsResult,
   jdText: string,
 ): string {
+  // Compact payload — companies/education are read-only identity anchors
   const experiencePayload = resume.experience.map((r, index) => ({
     index,
     title: r.title,
     company: r.company,
     location: r.location,
     dates: r.dates,
-    bullets: r.bullets,
   }));
 
   const educationPayload = resume.education.map((e, index) => ({
     index,
     school: e.school,
     degree: e.degree,
-    location: e.location,
     dates: e.dates,
   }));
 
-  return `Fully redesign this resume for the JOB DESCRIPTION.
-Keep the SAME resume structure/format: same companies, education, and similar section layout.
-Rewrite ALL content to match THIS JD only (do not invent tools/platforms not in the JD):
-- headline + summary from the JD role
-- every job title toward the JD role
-- every bullet from JD duties/keywords (past tense)
-- skills from JD skills/tools (keep original skill-group categories if present)
-- dates: if JD asks for N years, career starts N+1 years ago; each job ≥2 years; no overlaps; drop older jobs if needed
-Candidate asserts they know the required skills. Prefer JD language over the old resume wording.
-Return ONLY valid JSON (no markdown) with this schema:
-{
-  "contact": {"title":"string"},
-  "summary":"string",
-  "skillGroups":[{"category":"Languages","items":["Python"]}],
-  "experience":[{"index":0,"title":"string","company":"string","location":"string","dates":"string","bullets":["string"]}],
-  "education":[{"index":0,"school":"string","degree":"string","location":"string","dates":"string"}]
-}
+  const skillHint = ats.keywords
+    .filter((k) => k.category === "skill" || k.category === "tool")
+    .slice(0, 24)
+    .map((g) => g.term)
+    .join(", ");
 
-JD keywords (matched): ${ats.matched
-    .slice(0, 20)
-    .map((g) => g.term)
-    .join(", ")}
-JD keywords (gaps): ${ats.gaps
-    .slice(0, 20)
-    .map((g) => g.term)
-    .join(", ")}
+  return `Rewrite this resume for the JOB DESCRIPTION. Output JSON only.
+READ-ONLY (do not change): company names, school names, degrees.
+CHANGE: contact.title, summary, experience[].title, experience[].dates, experience[].bullets, skillGroups.
+Rules:
+- Use ONLY tools/skills found in the JD (listed below). Do not invent platforms.
+- Bullets: past tense, from JD duties; 3-4 per role; keep Technologies Used only if present in input.
+- If JD asks for N years: career starts N+1 years ago; each job ≥2 years; no overlaps; drop older jobs.
+JD skills/tools: ${skillHint}
 
 JOB DESCRIPTION:
 """
-${jdText.slice(0, 3500)}
+${jdText.slice(0, 2800)}
 """
 
-CURRENT RESUME JSON:
+RESUME (identity locked):
 ${JSON.stringify(
   {
     name: resume.contact.name,
     title: resume.contact.title,
-    summary: resume.summary,
-    skillGroups: resume.skillGroups,
+    skillGroups: resume.skillGroups.map((g) => ({
+      category: g.category,
+      items: g.items.slice(0, 8),
+    })),
     experience: experiencePayload,
     education: educationPayload,
   },
   null,
-  2,
-).slice(0, 6000)}`;
+  0,
+).slice(0, 3500)}
+
+Schema:
+{"contact":{"title":"string"},"summary":"string","skillGroups":[{"category":"string","items":["string"]}],"experience":[{"index":0,"title":"string","dates":"string","bullets":["string"]}]}`;
 }
 
 /** Full on-device redesign for the job description. */
@@ -181,7 +201,7 @@ export async function redesignWithLlm(
     {
       role: "system" as const,
       content:
-        "You are an expert resume redesign engine. Output JSON only. Fully rewrite the resume for the target job: change titles, skills, dates, and bullets as needed. Keep employer count and roughly the same companies.",
+        "You are a resume redesign engine. Output one JSON object only. Never change company names, schools, or degrees. Never invent tools not listed in the JD.",
     },
     { role: "user" as const, content: buildPrompt(resume, ats, jdText) },
   ];
@@ -190,8 +210,8 @@ export async function redesignWithLlm(
 
   const reply = await engine.chat.completions.create({
     messages,
-    temperature: 0.55,
-    max_tokens: 3072,
+    temperature: 0.2,
+    max_tokens: 2048,
   });
 
   const content = reply?.choices?.[0]?.message?.content ?? "";
@@ -212,6 +232,10 @@ export async function polishWithLlm(
   return redesignWithLlm(resume, ats, jdText, onProgress);
 }
 
+export function getActiveModelId() {
+  return activeModelId;
+}
+
 export function getDefaultModelId() {
-  return DEFAULT_MODEL;
+  return activeModelId || DEFAULT_MODEL;
 }

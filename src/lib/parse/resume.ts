@@ -27,6 +27,10 @@ const SECTION_ALIASES: Record<string, string> = {
   projects: "projects",
   certifications: "certifications",
   awards: "awards",
+  languages: "languages",
+  publications: "publications",
+  "volunteer work": "volunteer",
+  volunteer: "volunteer",
 };
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
@@ -43,17 +47,21 @@ function normalizeHeading(line: string): string | null {
   if (!trimmed) return null;
   const lower = trimmed.toLowerCase();
   if (SECTION_ALIASES[lower]) return SECTION_ALIASES[lower];
+  // Title-Case known aliases (Volunteer Work, etc.)
+  if (
+    trimmed.length <= 40 &&
+    /^[A-Z][A-Za-z0-9 &/]+$/.test(trimmed) &&
+    SECTION_ALIASES[lower]
+  ) {
+    return SECTION_ALIASES[lower];
+  }
+  // ALL-CAPS only when it matches a known section alias — avoid treating
+  // "BS CS", "MIT", "AWS", "IBM" as headings.
   if (
     trimmed.length <= 40 &&
     trimmed === trimmed.toUpperCase() &&
     /[A-Z]/.test(trimmed) &&
-    !EMAIL_RE.test(trimmed)
-  ) {
-    return SECTION_ALIASES[lower] ?? lower;
-  }
-  if (
-    trimmed.length <= 40 &&
-    /^[A-Z][A-Za-z0-9 &/]+$/.test(trimmed) &&
+    !EMAIL_RE.test(trimmed) &&
     SECTION_ALIASES[lower]
   ) {
     return SECTION_ALIASES[lower];
@@ -348,19 +356,30 @@ function parseExperience(body: string): ExperienceRole[] {
       const inlineDate = line.match(DATE_RANGE_RE);
       if (inlineDate) {
         dates = inlineDate[0];
-        title = line.replace(inlineDate[0], "").replace(/[|·•\-–—]+$/g, "").trim();
+        title = line
+          .replace(inlineDate[0], "")
+          .replace(/\(\s*\)/g, "")
+          .replace(/[|·•\-–—,/]+$/g, "")
+          .trim();
       }
 
-      // Title | Company or Title — Company
-      const parts = title
-        .split(/\s+[|]\s+|\s+[·•]\s+/)
+      // Title | Company  OR  Title — Company  OR  Title at Company
+      const dashParts = title
+        .split(/\s+[|]\s+|\s+[·•]\s+|\s+[–—]\s+|\s+-\s+|\s+at\s+/i)
         .map((p) => p.trim())
         .filter(Boolean);
-      if (parts.length >= 2 && !DATE_RANGE_RE.test(parts[1])) {
-        title = parts[0];
-        const cl = splitCompanyLocation(parts.slice(1).join(", "));
-        company = cl.company;
+      if (dashParts.length >= 2 && !DATE_RANGE_RE.test(dashParts[1])) {
+        title = dashParts[0].replace(/,+\s*$/, "").trim();
+        const cl = splitCompanyLocation(dashParts.slice(1).join(", "));
+        company = cl.company.replace(/^\(+|\)+$/g, "").trim();
         location = cl.location;
+      } else {
+        // "Analyst Intern, Initech (Jun 2020 – Dec 2020)" already stripped date → "Analyst Intern, Initech"
+        const commaCo = title.match(/^([^,()]{3,60}),\s*([^,()]{2,60})\s*$/);
+        if (commaCo && !/engineer|developer|specialist|analyst|manager|intern/i.test(commaCo[2])) {
+          title = commaCo[1].trim();
+          company = commaCo[2].trim();
+        }
       }
 
       const next = lines[i + 1]?.trim() ?? "";

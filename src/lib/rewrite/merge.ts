@@ -90,20 +90,25 @@ export function applyLlmPatch(
       if (typeof item.title === "string" && item.title.trim()) {
         role.title = item.title.trim().slice(0, 90);
       }
-      if (typeof item.company === "string" && item.company.trim()) {
-        role.company = item.company.trim().slice(0, 90);
-      }
-      if (typeof item.location === "string" && item.location.trim()) {
+      // Lock company — never let the model invent/rename employers
+      if (typeof item.location === "string" && item.location.trim() && !role.location) {
         role.location = item.location.trim().slice(0, 60);
       }
       if (typeof item.dates === "string" && item.dates.trim()) {
         role.dates = item.dates.trim().slice(0, 40);
       }
       if (Array.isArray(item.bullets) && item.bullets.length) {
-        role.bullets = item.bullets
+        const hadTech = role.bullets.some((b) => /^technologies used/i.test(b));
+        const nextBullets = item.bullets
           .map((b) => String(b).trim())
           .filter(Boolean)
           .slice(0, 8);
+        // Preserve Technologies Used line if model dropped it
+        if (hadTech && !nextBullets.some((b) => /^technologies used/i.test(b))) {
+          const tech = role.bullets.find((b) => /^technologies used/i.test(b));
+          if (tech) nextBullets.push(tech);
+        }
+        role.bullets = nextBullets;
       }
     }
   }
@@ -118,28 +123,49 @@ export function applyLlmPatch(
         continue;
       }
       const edu = next.education[item.index];
-      if (item.school?.trim()) edu.school = item.school.trim().slice(0, 100);
-      if (item.degree?.trim()) edu.degree = item.degree.trim().slice(0, 100);
-      if (item.location?.trim()) edu.location = item.location.trim().slice(0, 60);
+      // Lock school + degree — model may only refine location/date formatting
+      if (item.location?.trim() && !edu.location) {
+        edu.location = item.location.trim().slice(0, 60);
+      }
       if (item.dates?.trim()) edu.dates = item.dates.trim().slice(0, 40);
     }
   }
 
   next.highlightedSkills = next.skills.slice(0, 12);
   next.notes.push(
-    "On-device model fully redesigned resume for the JD (titles, skills, dates may change).",
+    "On-device model redesigned titles/bullets/skills (companies & education locked).",
   );
   return next;
 }
 
+/** Extract a balanced JSON object from model output. */
 export function parseLlmJson(raw: string): LlmPatch | null {
   const trimmed = raw.trim();
   const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try {
-    return JSON.parse(trimmed.slice(start, end + 1)) as LlmPatch;
-  } catch {
-    return null;
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escape = false;
+  for (let i = start; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (inString) {
+      if (escape) escape = false;
+      else if (ch === "\\") escape = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(trimmed.slice(start, i + 1)) as LlmPatch;
+        } catch {
+          return null;
+        }
+      }
+    }
   }
+  return null;
 }

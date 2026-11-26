@@ -4,9 +4,10 @@ import type { AtsResult } from "@/lib/types/resume";
 
 type Props = {
   ats: AtsResult | null;
+  beforeAts?: AtsResult | null;
 };
 
-export function ScoreCard({ ats }: Props) {
+export function ScoreCard({ ats, beforeAts }: Props) {
   if (!ats) {
     return (
       <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]">
@@ -29,10 +30,15 @@ export function ScoreCard({ ats }: Props) {
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[var(--muted)]">ATS match</p>
+          <p className="text-sm font-medium text-[var(--muted)]">ATS match (after)</p>
           <p className={`mt-1 text-4xl font-semibold tracking-tight ${color}`}>
             {ats.score}%
           </p>
+          {beforeAts ? (
+            <p className="mt-1 text-xs text-[var(--muted)]">
+              Before redesign: {beforeAts.score}%
+            </p>
+          ) : null}
         </div>
         <div className="text-right text-sm text-[var(--muted)]">
           <p>{ats.matched.length} matched</p>

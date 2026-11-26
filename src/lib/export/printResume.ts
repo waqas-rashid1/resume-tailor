@@ -169,9 +169,16 @@ export function resumeToPrintHtml(resume: ParsedResume | TailoredResume): string
 
 export function printCleanResume(resume: ParsedResume | TailoredResume) {
   const html = resumeToPrintHtml(resume);
-  const w = window.open("", "_blank", "noopener,noreferrer,width=900,height=1100");
+  // Do not pass "noopener" — it makes window.open return null in modern browsers,
+  // which falsely reports "Pop-up blocked". Sever the opener after open instead.
+  const w = window.open("", "_blank", "width=900,height=1100");
   if (!w) {
     throw new Error("Pop-up blocked — allow pop-ups to print the resume PDF");
+  }
+  try {
+    w.opener = null;
+  } catch {
+    /* ignore */
   }
   w.document.open();
   w.document.write(html);

@@ -126,7 +126,29 @@ const PHRASE_BANK = [
   "python",
   "selenium",
   "pytest",
+  "jira",
+  "zendesk",
+  "salesforce",
+  "kafka",
+  "terraform",
+  "tableau",
+  "storybook",
+  "jest",
+  "cypress",
+  "graphql",
+  "grpc",
+  "golang",
 ];
+
+/** Known single-token tools allowed even as Title Case */
+const KNOWN_TOOLS = new Set(
+  `
+  jira zendesk salesforce kafka terraform tableau storybook jest cypress
+  cognic harbor docker python fastapi django flask redis mongodb postgresql
+  postgres mysql pytorch tensorflow kubernetes aws gcp azure nginx jenkins
+  ansible figma slack labelbox selenium pytest graphql grpc golang spark
+  `.split(/\s+/).filter(Boolean),
+);
 
 function normalizeText(text: string): string {
   return text
@@ -173,25 +195,30 @@ export function extractKeywords(jdText: string): KeywordHit[] {
     }
   }
 
-  // Capitalized product/tool names (e.g. Cognic) — skip generic headings / glued paste
-  for (const m of jdText.matchAll(/\b([A-Z][a-zA-Z0-9+]{2,24})\b/g)) {
+  // Capitalized / known product tools
+  for (const m of jdText.matchAll(/\b([A-Z][a-zA-Z0-9+]{1,24})\b/g)) {
     const raw = m[1];
     const lower = raw.toLowerCase();
     if (STOPWORDS.has(lower)) continue;
-    // Glued words from bad paste: ResearchingWe, WorksYou, Do1
-    if (/[a-z][A-Z]/.test(raw) || /\d$/.test(raw)) continue;
+    if (/[a-z][A-Z]/.test(raw) && !/^gRPC$/i.test(raw)) continue;
+    if (/\d$/.test(raw)) continue;
     if (
-      /^(About|Project|Requirements|Overview|Remote|English|Quality|Tech|Work|Hiring|Short|Agreement|Training|Start|Perform|Complete|Maintain|Experience|Tool|Proficiency|Mandatory|Level|Mindset|Setup|Format|Schedule|Flexible|Key|Responsibilities|Hiring|Certification|Flow|Data|Annotators|Annotator|Support|Artificial|Intelligence|Role|Title|Type|Location|Contractor|Who|What|How|For)$/i.test(
+      /^(About|Project|Requirements|Overview|Remote|English|Quality|Tech|Work|Hiring|Short|Agreement|Training|Start|Perform|Complete|Maintain|Experience|Tool|Proficiency|Mandatory|Level|Mindset|Setup|Format|Schedule|Flexible|Key|Responsibilities|Certification|Flow|Data|Annotators|Annotator|Support|Artificial|Intelligence|Role|Title|Type|Location|Contractor|Who|What|How|For)$/i.test(
         raw,
       )
     ) {
       continue;
     }
-    // Prefer product-like tokens (mixed case or known tools), not Title Case English words
-    if (/^[A-Z][a-z]+$/.test(raw) && !/cognic|harbor|docker|python|fastapi/i.test(raw)) {
-      continue;
-    }
-    addHit(map, lower === "cognic" ? "cognic" : raw, 3.5, "tool");
+    const known = KNOWN_TOOLS.has(lower) || /^gRPC$/i.test(raw);
+    // Title-Case English words only if known tools
+    if (/^[A-Z][a-z]+$/.test(raw) && !known) continue;
+    addHit(map, lower === "cognic" ? "cognic" : lower === "golang" ? "go" : raw, 3.5, "tool");
+  }
+
+  // Explicit "Go" / "gRPC" lowercase-sensitive tokens in JD
+  if (/\bgRPC\b/.test(jdText)) addHit(map, "grpc", 3.5, "tool");
+  if (/\bGo\b/.test(jdText) && !/\bgo\s+(to|through|ahead|live)\b/i.test(jdText)) {
+    addHit(map, "go", 3.5, "tool");
   }
 
   // Drop residual glued / garbage tokens
@@ -241,5 +268,18 @@ export function extractKeywords(jdText: string): KeywordHit[] {
     }
   }
 
+  // Drop pure title phrases from skill inventory noise
+  for (const key of [...map.keys()]) {
+    if (
+      /^(data annotator|ai data annotator|technical support specialist|customer support specialist)$/i.test(
+        key,
+      )
+    ) {
+      map.delete(key);
+    }
+  }
+
+  // For ATS chips, callers can still see verbs/seniority in keywords —
+  // ScoreCard/GapList should prefer skill|tool. Keep them for rewrite hints.
   return [...map.values()].sort((a, b) => b.weight - a.weight).slice(0, 40);
 }

@@ -14,9 +14,9 @@ import { scoreResume } from "@/lib/ats/score";
 import { resumeToJakeLatex } from "@/lib/export/latex";
 import { resumeToMarkdown } from "@/lib/export/markdown";
 import {
-  detectWebGpu,
-  getDefaultModelId,
+  getActiveModelId,
   loadEngine,
+  probeWebGpu,
   redesignWithLlm,
   type LlmStatus,
 } from "@/lib/llm/engine";
@@ -43,17 +43,12 @@ export default function HomePage() {
   const [original, setOriginal] = useState<ParsedResume | null>(null);
   const [tailored, setTailored] = useState<TailoredResume | null>(null);
   const [ats, setAts] = useState<AtsResult | null>(null);
+  const [beforeAts, setBeforeAts] = useState<AtsResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usedLlm, setUsedLlm] = useState(false);
-  const [llmStatus, setLlmStatus] = useState<LlmStatus>(() => {
-    if (typeof window === "undefined") return { state: "idle" };
-    const gpu = detectWebGpu();
-    if (!gpu.ok) {
-      return { state: "unsupported", reason: gpu.reason ?? "No WebGPU" };
-    }
-    return { state: "idle" };
-  });
+  const [useModel, setUseModel] = useState(false);
+  const [llmStatus, setLlmStatus] = useState<LlmStatus>({ state: "idle" });
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
@@ -66,6 +61,12 @@ export default function HomePage() {
       .catch(() => {
         if (!cancelled) setHistory([]);
       });
+    void probeWebGpu().then((gpu) => {
+      if (cancelled) return;
+      if (!gpu.ok) {
+        setLlmStatus({ state: "unsupported", reason: gpu.reason ?? "No WebGPU" });
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -82,7 +83,15 @@ export default function HomePage() {
 
   const handleLoadModel = async (): Promise<boolean> => {
     try {
-      setLlmStatus({ state: "loading", progress: 0, text: "Starting…" });
+      const gpu = await probeWebGpu();
+      if (!gpu.ok) {
+        setLlmStatus({
+          state: "unsupported",
+          reason: gpu.reason ?? "No WebGPU adapter",
+        });
+        return false;
+      }
+      setLlmStatus({ state: "loading", progress: 0, text: "Starting… (~1–2 GB download)" });
       await loadEngine((p) =>
         setLlmStatus({
           state: "loading",
@@ -90,7 +99,8 @@ export default function HomePage() {
           text: p.text,
         }),
       );
-      setLlmStatus({ state: "ready", modelId: getDefaultModelId() });
+      setLlmStatus({ state: "ready", modelId: getActiveModelId() });
+      setUseModel(true);
       return true;
     } catch (err) {
       setLlmStatus({
@@ -109,43 +119,39 @@ export default function HomePage() {
     try {
       const parsed = parseResume(resumeText);
       const keywords = extractKeywords(jdText);
-      let scored = scoreResume(parsed, jdText, keywords);
-      let next: TailoredResume;
+      const before = scoreResume(parsed, jdText, keywords);
+      setBeforeAts(before);
+
+      // Always produce a rules redesign first (reliable path)
+      let next = tailorWithRules(parsed, before, jdText);
       let ranModel = false;
 
-      const gpuOk = detectWebGpu().ok;
-      if (gpuOk) {
+      const modelReady = llmStatus.state === "ready" || useModel;
+      if (modelReady) {
         try {
-          const loaded =
-            llmStatus.state === "ready" ? true : await handleLoadModel();
-          if (!loaded) throw new Error("Model failed to load");
-          const patch = await redesignWithLlm(parsed, scored, jdText, (p) =>
+          if (llmStatus.state !== "ready") {
+            const loaded = await handleLoadModel();
+            if (!loaded) throw new Error(llmStatus.state === "error" ? "see status" : "Model failed to load");
+          }
+          // Prompt against the same experience list the patch will merge into
+          const patch = await redesignWithLlm(next, before, jdText, (p) =>
             setLlmStatus({
               state: "loading",
               progress: Math.max(0.05, p.progress),
               text: p.text,
             }),
           );
-          // Shell from rules, then overwrite with full model redesign
-          next = tailorWithRules(parsed, scored, jdText);
           next = applyLlmPatch(next, patch);
-          // Enforce JD years → timeline (N+1 span, ≥2y/role, no overlap) even after model
           reshapeExperienceTimeline(next, jdText);
           next.notes = [
-            "On-device model fully redesigned resume for the JD (titles, skills, dates may change).",
-            ...next.notes.filter(
-              (n) =>
-                n.includes("underrepresented") ||
-                n.includes("Added JD-aligned") ||
-                n.includes("Rewrote timeline"),
-            ),
+            "On-device model polished titles/bullets/skills (companies & education locked).",
+            ...next.notes.filter((n) => n.includes("Rewrote timeline")),
           ];
-          setLlmStatus({ state: "ready", modelId: getDefaultModelId() });
+          setLlmStatus({ state: "ready", modelId: getActiveModelId() });
           ranModel = true;
         } catch (err) {
-          next = tailorWithRules(parsed, scored, jdText);
           next.notes.unshift(
-            `Model redesign failed (${err instanceof Error ? err.message : String(err)}); used aggressive rules fallback.`,
+            `Model polish skipped (${err instanceof Error ? err.message : String(err)}); showing rules redesign.`,
           );
           setLlmStatus({
             state: "error",
@@ -153,13 +159,12 @@ export default function HomePage() {
           });
         }
       } else {
-        next = tailorWithRules(parsed, scored, jdText);
         next.notes.unshift(
-          "WebGPU unavailable — used aggressive rules redesign (titles/skills/dates change without a neural model).",
+          "Rules redesign (load the on-device model first if you want neural polish — large download).",
         );
       }
 
-      scored = scoreResume(next, jdText, keywords);
+      const scored = scoreResume(next, jdText, keywords);
       setOriginal(parsed);
       setAts(scored);
       setTailored(next);
@@ -196,7 +201,7 @@ export default function HomePage() {
               Resume Tailor
             </p>
             <p className="text-xs text-[var(--muted)]">
-              On-device model redesign · no AI APIs
+              JD redesign · rules always · optional on-device model · no API keys
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -215,9 +220,11 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/70 p-4 sm:p-5">
           <p className="text-sm leading-relaxed text-[var(--muted)]">
-            Paste resume + JD, then run a <strong>full redesign</strong> with an
-            on-device WebLLM model (Chrome/Edge + WebGPU). It can change role
-            titles, skills, dates, and bullets for the job. Output uses{" "}
+            Paste resume + JD, then <strong>Analyze &amp; redesign</strong>. A
+            deterministic rules engine always runs (keeps companies/education;
+            rewrites titles, bullets, skills from the JD). Optionally{" "}
+            <strong>Load model</strong> first for on-device WebLLM polish
+            (Chrome/Edge + real WebGPU; ~1–2&nbsp;GB download). Output uses{" "}
             <a
               className="underline decoration-[var(--accent)] underline-offset-2"
               href="https://github.com/jakegut/resume"
@@ -244,24 +251,26 @@ export default function HomePage() {
             type="button"
             disabled={!canRun || busy}
             onClick={handleAnalyzeAndTailor}
-            className="rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-11 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy ? "Redesigning…" : "Analyze & redesign"}
           </button>
           {error && (
-            <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
+            <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
+              {error}
+            </p>
           )}
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-          <ScoreCard ats={ats} />
+          <ScoreCard ats={ats} beforeAts={beforeAts} />
           <GapList ats={ats} />
         </div>
 
         {tailored?.notes?.length ? (
           <ul className="list-disc space-y-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-sm text-[var(--muted)]">
-            {tailored.notes.map((n) => (
-              <li key={n}>{n}</li>
+            {tailored.notes.map((n, i) => (
+              <li key={`${i}-${n.slice(0, 24)}`}>{n}</li>
             ))}
           </ul>
         ) : null}

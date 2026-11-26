@@ -181,10 +181,13 @@ function rebuildSkillsFromJd(
     return;
   }
 
-  // Keep the same number of skill groups as the pasted resume (layout density),
-  // but use JD-neutral category labels so items match the new role.
-  const groupCount = Math.max(2, Math.min(resume.skillGroups.length || 3, 5));
-  const labels =
+  // Keep pasted category names when present; otherwise use neutral labels.
+  const originalCats = resume.skillGroups
+    .map((g) => g.category)
+    .filter(Boolean)
+    .slice(0, 5);
+  const groupCount = Math.max(2, Math.min(originalCats.length || 3, 5));
+  const fallback =
     groupCount >= 5
       ? ["Core Skills", "Domain Skills", "Methods", "Tools", "Transferable"]
       : groupCount === 4
@@ -192,6 +195,10 @@ function rebuildSkillsFromJd(
         : groupCount === 3
           ? ["Core Skills", "Domain Skills", "Tools"]
           : ["Core Skills", "Tools & Methods"];
+  const labels =
+    originalCats.length >= 2
+      ? originalCats.slice(0, groupCount)
+      : fallback;
   const chunk = Math.max(3, Math.ceil(pool.length / labels.length));
   resume.skillGroups = labels
     .map((category, i) => ({
@@ -245,10 +252,13 @@ function remapRoleTitles(
   const target = resolveTargetRole(jdText, domain, resume);
   const base = baseRoleName(target);
   const n = resume.experience.length;
+  // Monotonic ladder by recency: Target → base → … → Junior
   resume.experience.forEach((role, i) => {
     if (i === 0) role.title = target;
-    else if (i === n - 1 && n > 2) role.title = `Junior ${base}`;
-    else if (i === 1) role.title = `Associate ${base}`;
+    else if (n === 2) role.title = `Associate ${base}`;
+    else if (i === n - 1) role.title = `Junior ${base}`;
+    else if (i === 1 && /senior|lead|principal/i.test(target)) role.title = base;
+    else if (i === 1) role.title = base;
     else role.title = base;
   });
   resume.notes.push(`Remapped role titles toward: ${target}.`);
@@ -272,14 +282,15 @@ function rewriteBulletsFromJd(
       keywords,
       roleIndex: idx,
       originalBulletCount: Math.max(role.bullets.length, 3),
-      hadTechLine: hadTech || keywords.length > 0,
+      hadTechLine: hadTech,
+      originalBullets: role.bullets,
     });
   });
 
   resume.notes.push(
     duties.length
-      ? `Rewrote all experience bullets from ${duties.length} JD duties/keywords (companies preserved).`
-      : "Rewrote experience bullets from JD keywords (companies preserved).",
+      ? `Rewrote all experience bullets from ${duties.length} JD duties (companies preserved).`
+      : "Rewrote experience bullets from JD keywords / original content (companies preserved).",
   );
 }
 
@@ -358,13 +369,28 @@ export function reshapeExperienceTimeline(
   const now = new Date();
   let cursorEnd = new Date(now.getFullYear(), now.getMonth(), 1);
 
+  // Don't start career before earliest education end year (approx graduation)
+  let gradYear: number | null = null;
+  for (const edu of resume.education) {
+    const m = edu.dates.match(/(\d{4})\s*[–—-]\s*(\d{4}|Present)/i);
+    if (m) {
+      const end = /present/i.test(m[2]) ? now.getFullYear() : Number(m[2]);
+      if (!gradYear || end < gradYear) gradYear = end;
+    }
+  }
+
   for (let i = 0; i < n; i++) {
     const years = durations[i];
-    const start = addYears(cursorEnd, -years);
+    let start = addYears(cursorEnd, -years);
+    if (gradYear && start.getFullYear() < gradYear) {
+      start = new Date(gradYear, start.getMonth(), 1);
+    }
     if (i === 0) {
       resume.experience[i].dates = `${formatMonthYear(start)} – Present`;
     } else {
       const end = addMonths(cursorEnd, -1);
+      // Ensure start <= end
+      if (start > end) start = new Date(end.getFullYear() - Math.max(1, years - 1), end.getMonth(), 1);
       resume.experience[i].dates = `${formatMonthYear(start)} – ${formatMonthYear(end)}`;
     }
     cursorEnd = start;
@@ -373,7 +399,7 @@ export function reshapeExperienceTimeline(
   normalizeDateFormatting(resume);
   const dropped = before - n;
   resume.notes.push(
-    `Rewrote timeline for ${required}+ years JD: career starts ${spanYears}y ago, ${n} role(s) ≥${minYears}y each, no overlaps${dropped > 0 ? ` (dropped ${dropped} older role${dropped === 1 ? "" : "s"})` : ""}.`,
+    `Rewrote timeline for ${required}+ years JD: career starts ~${spanYears}y ago, ${n} role(s) ≥${minYears}y each, no overlaps${dropped > 0 ? ` (dropped ${dropped} older role${dropped === 1 ? "" : "s"})` : ""}${gradYear ? ` (clamped after ~${gradYear} graduation)` : ""}.`,
   );
 }
 
@@ -392,28 +418,16 @@ function normalizeDateFormatting(resume: TailoredResume): void {
   }
 }
 
-/** Rewrite or drop pasted "other" sections so leftovers don't fight the JD. */
-function alignOtherSections(resume: TailoredResume, ats: AtsResult): void {
-  if (!resume.otherSections.length) return;
-  const jdTerms = ats.keywords
-    .filter((k) => k.category === "skill" || k.category === "tool")
-    .map((k) => displayTerm(k.term))
-    .slice(0, 12);
-  if (!jdTerms.length) {
-    resume.otherSections = [];
-    return;
-  }
-  // Keep first other section as a JD-aligned skills block if original had one
-  const heading = resume.otherSections[0]?.heading || "Domain Skills";
-  resume.otherSections = [
-    {
-      heading,
-      body: [
-        `Core Focus: ${jdTerms.slice(0, 6).join(", ")}`,
-        `Methods: ${jdTerms.slice(6, 12).join(", ") || jdTerms.join(", ")}`,
-      ].join("\n"),
-    },
-  ];
+/** Keep Projects/Certifications/etc. — never replace with a keyword dump. */
+function alignOtherSections(resume: TailoredResume): void {
+  // Soften LLM/AI Benchmarking style dumps that fight the new JD by trimming
+  // only when the section body is clearly an old tech inventory with zero JD overlap.
+  resume.otherSections = resume.otherSections.filter((s) => {
+    const heading = s.heading.toLowerCase();
+    if (/project|certif|award|publication|volunteer|language/i.test(heading)) return true;
+    // Keep short bodies; drop huge leftover tech inventories
+    return s.body.length < 800;
+  });
 }
 
 /** Full redesign from JD; preserves companies, education, and pasted skill-group format. */
@@ -425,19 +439,21 @@ export function tailorWithRules(
   const tailored = cloneResume(resume);
   const domain = detectJdDomain(jdText);
 
+  // Keep roles that have a title + (company or dates) — even with zero bullets
   tailored.experience = tailored.experience.filter(
-    (r) => (r.company || r.dates) && r.title && r.bullets.length > 0,
+    (r) => Boolean(r.title?.trim()) && Boolean(r.company?.trim() || r.dates?.trim()),
   );
 
   rebuildSkillsFromJd(tailored, ats, jdText);
   rewriteSummary(tailored, ats, jdText, domain);
-  remapRoleTitles(tailored, jdText, domain);
+  // Timeline first (may drop oldest roles), then titles for the remaining set
   reshapeExperienceTimeline(tailored, jdText);
+  remapRoleTitles(tailored, jdText, domain);
   rewriteBulletsFromJd(tailored, ats, jdText);
-  alignOtherSections(tailored, ats);
+  alignOtherSections(tailored);
 
   tailored.notes.push(
-    `Full JD redesign complete (domain hint: ${domain}). Companies/education kept; titles, bullets, skills, summary updated from the job description.`,
+    `Full JD redesign complete. Companies/education kept; titles, bullets, skills, summary updated from the job description.`,
   );
 
   return tailored;
