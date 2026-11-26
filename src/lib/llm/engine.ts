@@ -121,16 +121,15 @@ function buildPrompt(
     dates: e.dates,
   }));
 
-  return `Fully redesign this resume so it is optimized for the JOB DESCRIPTION.
-The candidate asserts they know the required skills. You MAY change:
-- professional title / headline
-- job role titles (rename toward the JD role)
-- skills (add/remove/reorder JD skills)
-- dates (if JD asks for N years experience: career must start N+1 years ago; each job ≥2 years; no overlapping jobs; drop older jobs if needed)
-- bullet wording (rewrite every bullet for the JD)
-Keep company NAMES mostly recognizable (same employers). You MAY drop older jobs to fit the timeline.
-Do NOT invent brand-new employers or degrees from nothing — reshape what exists.
-Write strong ATS-friendly bullets with JD keywords.
+  return `Fully redesign this resume for the JOB DESCRIPTION.
+Keep the SAME resume structure/format: same companies, education, and similar section layout.
+Rewrite ALL content to match THIS JD only (do not invent tools/platforms not in the JD):
+- headline + summary from the JD role
+- every job title toward the JD role
+- every bullet from JD duties/keywords (past tense)
+- skills from JD skills/tools (keep original skill-group categories if present)
+- dates: if JD asks for N years, career starts N+1 years ago; each job ≥2 years; no overlaps; drop older jobs if needed
+Candidate asserts they know the required skills. Prefer JD language over the old resume wording.
 Return ONLY valid JSON (no markdown) with this schema:
 {
   "contact": {"title":"string"},
