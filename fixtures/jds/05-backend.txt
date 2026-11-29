@@ -1,0 +1,16 @@
+Job: Backend Engineer (Python) — Grainline Analytics
+Type: Full-time, hybrid NYC
+
+Build APIs and pipelines that turn warehouse events into customer-facing insights.
+
+Stack: Python 3.11, FastAPI, PostgreSQL, Redis, Celery, Docker, AWS (ECS, S3, SQS)
+
+Responsibilities
+* Design idempotent ingestion workers and REST/GraphQL surfaces
+* Optimize slow SQL; introduce indexes, partitioning, and query budgets
+* Instrument OpenTelemetry traces and structured logging
+* Own CI/CD and production reliability for core services
+* Collaborate with ML on feature store contracts (no model training required)
+
+Requirements: 5+ years Python backends, strong SQL, CI/CD (GitHub Actions), API design taste
+Plus: Kafka, Terraform, pytest mastery

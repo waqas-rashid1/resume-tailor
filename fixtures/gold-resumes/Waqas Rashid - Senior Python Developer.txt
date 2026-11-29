@@ -1,0 +1,55 @@
+                                         Waqas Rashid
+        +92 334 8076605 | waqasdotdev@gmail.com | linkedin.com/in/waqas-rashid1 | github.com/waqas-rashid1
+
+Professional Summary
+  Senior Python Developer with 3+ years of experience in backend development, specializing in building scalable
+  web applications using Django, Flask, and FastAPI. Led cross-functional teams to deliver AI-driven and
+  full-stack solutions across domains. Proven success in remote team leadership, startup environments, and
+  cloud-native development.
+
+Experience
+  Founder & CEO                                                                                   Apr 2024 – Apr 2025
+  SincSol - Software Solutions Company                                                                      Lahore, PK
+     – Founded and led a tech company delivering 5+ AI and SaaS products.
+     – Directed cross-functional team of 15, achieving 100% timely delivery and positive client feedback.
+     – Integrated AI modules in NLP and classification tasks using OpenAI API and scikit-learn.
+  Senior Python Developer                                                                          Sep 2023 – Aug 2024
+  Ustadam                                                                                                   Lahore, PK
+    – Engineered and optimized backend systems for Ustadam’s LMS and marketing funnels using Python, FastAPI,
+       PostgreSQL, and Docker, improving performance and scalability.
+    – Developed and maintained core features including user progress tracking, course content delivery, and funnel
+       automation workflows, ensuring high availability and low latency.
+    – Implemented secure authentication, role-based access control, and real-time progress analytics to support a
+       seamless learning experience.
+  Generative AI Intern                                                                            July 2023 – Sep 2023
+  Startup Product (Remote)                                                                                 Canada
+     – Integrated ChatGPT and Whisper APIs using Python scripts to automate content generation and transcription.
+     – Built proof-of-concept backend with Python to reduce human workload by 70%.
+     – Contributed to product roadmapping and lean MVP planning using agile methodology.
+
+Projects
+  ApplyLog – Job Application Tracker | Django, PostgreSQL, HTML, JS
+    – Developed a Django-based application to manage and visualize job applications with role tagging.
+    – Implemented user auth, resume upload, and CRUD operations with PostgreSQL backend.
+    – Planned integration of NLP-based resume parsing and smart job matching using LLMs.
+  RKE Companion – Backend API Developer | Python, FastAPI
+   – Built backend services using FastAPI to support a platform for managing research grants and funding
+     opportunities.
+   – Integrated external APIs (UKRI, Innovate UK) for real-time data access.
+   – Focused on clean API design, pagination, filtering, and role-based access.
+
+Community Experience
+  Founder & Lead                                                                                     Feb 2023 – Present
+  Ultimate Tech Crew (UTC)
+     – Built a 10,000+ member community bridging academia and industry in Lahore.
+     – Partnered with 50+ companies and hosted 30+ events including tech summits and boot camps.
+
+Technical Skills
+  Languages: Python (Advanced), SQL, PostgreSQL, JavaScript, Bash, C++
+  Frameworks & Libraries: Django, Flask, FastAPI, Celery, Pandas, NumPy, scikit-learn
+  Tools: Git, Docker, GitHub Actions, Postman, Linux, VS Code
+  Cloud: AWS EC2, S3
+
+Soft Skills
+Leadership, Strategic Thinking, Communication, Remote Teamwork, Problem Solving, Adaptability
+

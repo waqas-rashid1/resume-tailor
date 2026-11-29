@@ -56,8 +56,10 @@ function ChipGroup({
   const shown = items.slice(0, 24);
   const more = items.length - shown.length;
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <h3 className="text-sm font-medium text-[var(--muted)]">{title}</h3>
+    <div className="rt-panel rounded-2xl p-4">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+        {title}
+      </h3>
       {items.length === 0 ? (
         <p className="mt-3 text-sm text-[var(--muted)]">{empty}</p>
       ) : (

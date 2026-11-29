@@ -1,0 +1,14 @@
+Opening: AI Evaluation Specialist — Harbor Bench Labs
+
+Mission
+Score LLM agent trajectories on SWE-bench, Terminal Bench, and OSWorld-style environments.
+
+Day-to-day
+- Design evaluation criteria and edge-case scenarios for agent tasks
+- Review failed trajectories, classify failure modes, and document model limitations
+- Execute benchmark runs in Harbor and validate output against expected behavior
+- Partner with prompt engineers to refine task specs
+- Maintain evaluation datasets and reproducibility notes
+
+Requirements: 2+ years evaluating AI systems or software QA; Python; strong written judgment
+Tools: Python, Linux, Docker, Git, SWE-bench, Harbor

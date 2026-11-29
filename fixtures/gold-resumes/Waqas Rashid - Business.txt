@@ -1,0 +1,75 @@
+                                        Waqas Rashid
+          +92 334 8076605 | waqasghani13@gmail.com | linkedin.com/in/waqas-aly07 | github.com/WaqasAly
+
+Education
+ University of Engineering and Technology                                                                   Lahore, PK
+ Bachelor of Science in Computer Science                                                          Nov. 2021 – Aug 2025
+Experience
+ Instructor                                                                                      June 2023 – Aug 2023
+ University of Engineering and Technology                                                                    Lahore, PK
+    • Officially held the role of instructor for the three-month internship program.
+
+    • Conducted one-week workshops on MEAN Stack.
+
+    • Equipped participants with essential skills during the workshops.
+
+    • Provided guidance for the development of projects in the healthcare and educational sectors.
+
+ Generative AI Intern                                                                            July 2023 – Sep 2023
+ Startup Product                                                                                         Virtual, Canada
+    • Collaborated with a cross-functional team to refine and implement the startup concept.
+
+    • Harnessed AI tools and the ChatGPT API with Node.js
+
+    • Participated in learning of pitching the startup idea.
+
+ DevOps Intern                                                                                 March 2023 – June 2023
+ Bytewise Ltd.
+    • Demonstrated knowledge of DevOps culture
+
+    • Gained experience with both Agile and Waterfall methodologies.
+
+    • Maintained a GitHub repository at https://github.com/WaqasAly/DevOps.git
+
+ COO                                                                                                 Aug 2023 – Present
+ Ustadam                                                                                                    Lahore, PK
+    • At Ustadam, we polish students’ dedicated skills with hands-on workshops.
+
+    • We grow their vision to start their own business, assisting them with mentorship, supporting them in time and
+
+      money investment, and guiding them in marketing the product.
+
+Projects
+ FYP Management System | Php, JS
+   • Repo Link: git@gitlab.com:waqasghani13/2021-cs-143.git
+
+   • Designed for evaluating projects and managing students and advisors, enabling efficient progress tracking and
+
+     communication.
+ Food Delivery Web Application | HTML, CSS, JS, PHP
+   • Repo Link: https://github.com/Waqas Aly/Food-Delivery-Web-App.git
+
+   • Designed for managing deliveries, delivery boys, stock, profits.
+
+
+Community Experience
+ Founder/Lead                                                                                        Feb 2023 – Present
+ Ultimate Tech Crew
+    • At UTC, we are committed to connecting academia and industry, having achieved a target of 10,000+ students in
+
+      Lahore by connecting them with 50+ companies in Pakistan.
+    • Organized 25+ events gathering 7000+ students and professionals both online and onsite.
+
+
+ Co-Organizer                                                                                        July 2023 – Present
+ AWS Community Pakistan
+   • Led the team and successfully gathered 1300+ cloud enthusiast professionals and students as the organizer.
+
+   • Invited the team of Atomic City from Germany and 3 international AWS speakers.
+
+
+Technical Skills
+ Languages: C++, C sharp, Java, Python, SQL, PostgreSQL, JavaScript, HTML/CSS, PHP
+ Frameworks: Angular, Node.js, WordPress, Laravel
+ Developer Tools: Git, Docker, VS Code, Visual Studio, Intellij IDEA
+

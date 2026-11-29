@@ -1,0 +1,22 @@
+{
+  "name": "Resume Tailor",
+  "short_name": "ResumeTailor",
+  "description": "Paste resume + JD. Tailor on-device with ATS scoring — no API keys.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#1a6bff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

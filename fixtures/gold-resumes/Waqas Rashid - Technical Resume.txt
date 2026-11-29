@@ -1,0 +1,70 @@
+                                          Waqas Rashid
+           +92 334 8076605 | waqasghani13@gmail.com | linkedin.com/in/waqas-aly07 | github.com/WaqasAly
+
+Education
+  University of Engineering and Technology                                                                     Lahore, PK
+  Bachelor of Science in Computer Science                                                           Nov. 2021 – Aug 2025
+Experience
+  Generative AI Intern                                                                              July 2023 – Sep 2023
+  Startup Product                                                                                            Virtual, Canada
+     • Collaborated with a cross-functional team to refine and implement the startup concept, resulting in a 80%
+
+       improvement in concept viability.
+     • Utilized AI tools and the ChatGPT API with Node.js to streamline project development, reducing development
+
+       time by around 70%.
+     • Participated in learning sessions on pitching the startup idea, refining presentation skills and receiving positive
+
+       feedback from mentors.
+  Instructor                                                                                       June 2023 – Aug 2023
+  University of Engineering and Technology                                                                     Lahore, PK
+     • Led workshops on MEAN Stack for a 3 month internship program, equipping participants with essential skills.
+
+     • Guided interns in developing projects for the healthcare and educational sectors, resulting in 70 students
+
+       successfully completing their projects and receiving accolades for their innovative solutions.
+  DevOps Intern                                                                                 March 2023 – June 2023
+  Bytewise Ltd.
+     • Gained experience with both Agile and Waterfall methodologies, adapting workflow to project requirements and
+
+       ensuring timely delivery of milestones.
+     • Maintained a GitHub repository at Link.
+
+
+
+Projects
+  FYP Management System | Php, JS
+    • Designed for evaluating projects and managing students and advisors, enabling efficient progress tracking and
+
+      communication.
+  Food Delivery Web Application | HTML, CSS, JS, PHP
+    • Designed for managing deliveries using graphs, workers, stock, and profits.
+
+
+
+Community Experience
+  Founder/Lead                                                                                        Feb 2023 – Present
+  Ultimate Tech Crew
+     • Committed to connecting academia and industry, achieving a target of 10,000+ students in Lahore by connecting
+
+       them with 50+ companies in Pakistan.
+     • Organized 25+ events gathering 7000+ students and professionals both online and onsite.
+
+
+
+  Co-Organizer                                                                                        July 2023 – Present
+  AWS Community Pakistan
+    • Led the team and successfully gathered 1300+ cloud enthusiast professionals and students as the organizer.
+
+    • Cultivating partnerships and collaborations to increase in student and professionals engagement.
+
+
+
+Technical Skills
+  Languages: C++, C sharp, Java, Python, SQL, PostgreSQL, JavaScript, HTML/CSS, PHP
+  Frameworks: Angular, Node.js, WordPress, Laravel
+  Developer Tools: Git, Docker, VS Code, Visual Studio, Intellij IDEA
+
+Soft Skills
+Communication, Leadership, Problem-Solving, Adaptability, Time Management, Creativity
+

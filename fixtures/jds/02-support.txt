@@ -1,0 +1,12 @@
+Title: Technical Support Specialist
+Company: Helpwave SaaS
+
+What you’ll do
+- Answer inbound chat and voice tickets for SMB customers
+- Triage product issues in Zendesk and escalate bugs with clear repro steps
+- Write help-center macros and keep knowledge base articles current
+- Partner with engineering on recurring failure patterns
+- Protect CSAT and first-response SLAs across shifts
+
+Need: 3+ years customer or technical support, Jira familiarity, empathy under pressure
+Tools: Zendesk, Jira, Slack, Google Workspace

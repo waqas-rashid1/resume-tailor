@@ -1,0 +1,15 @@
+Title: Frontend Engineer, Design Systems — Lumina Health
+Location: Remote (US time zones)
+
+We are hiring someone who ships accessible React components used by 40+ product teams.
+
+You will
+• Own Storybook coverage for our tokenized design system (CSS variables, theming)
+• Migrate legacy CSS modules to Tailwind + Radix primitives
+• Partner with design on Figma → code parity (spacing, type scale, motion)
+• Improve Core Web Vitals on patient-facing flows (LCP/CLS)
+• Write Vitest + Playwright smoke tests for critical UI
+
+Must-haves
+TypeScript, React 18+, strong CSS (Grid/Flex), accessibility (WCAG 2.2), Git/PR discipline
+Bonus: Next.js App Router, Framer Motion, Chromatic

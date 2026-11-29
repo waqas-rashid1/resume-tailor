@@ -1,0 +1,14 @@
+Role Title: Platform / DevOps Engineer
+Company: Stackforge Cloud
+
+Build reliable delivery platforms for product teams.
+
+Responsibilities
+- Design CI/CD pipelines with GitHub Actions and containerized deploys
+- Operate Kubernetes clusters and harden AWS networking
+- Instrument observability (metrics, logs, traces) and on-call runbooks
+- Automate infrastructure with Terraform and reduce toil
+- Partner with backend engineers on service reliability SLOs
+
+Requirements: 4+ years platform or SRE experience; Docker; Linux; AWS; Terraform
+Nice: Kafka, Postgres ops, SOC2-aware habits

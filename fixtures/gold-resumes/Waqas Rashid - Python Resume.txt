@@ -1,0 +1,54 @@
+                                        Waqas Rashid
+        +92 334 8076605 | waqasdotdev@gmail.com | linkedin.com/in/waqas-rashid1 | github.com/waqas-rashid1
+
+Profile Summary
+  Fresh Computer Science graduate driven by curiosity and creativity, with a strong track record of turning
+  ideas into real, meaningful products. Passionate about solving problems that matter and growing through
+  collaboration, innovation, and impact.
+
+Education
+  BSc. Computer Science                                                                        Nov 2021 – May 2025
+  University of Engineering and Technology                                                                 Lahore, PK
+    – CGPA: 3.1/4.0
+
+Experience
+  Freelance Full Stack Developer                                                                  Apr 2022 – Present
+  Self Employed — Fiverr                                                                                   Lahore, PK
+    – Delivered full-stack projects using Django, React, Node.js, PHP, MySQL and PostgreSQL, achieving
+      95%+ client satisfaction.
+    – Built custom desktop applications in C# (WinForms) to streamline business workflows for SMEs.
+    – Integrated third-party APIs into client platforms, enhancing functionality and reducing development time.
+  Generative AI Intern                                                                          July 2023 – Sep 2023
+  Startup Product (Remote)                                                                                 Canada
+     – Integrated ChatGPT and Whisper APIs using Python scripts to automate content generation and transcription.
+     – Built a proof-of-concept backend using Python, reducing manual workload by 70%.
+     – Contributed to product roadmapping and lean MVP planning using Agile methodology.
+  Python Instructor                                                                             Sep 2023 – Aug 2024
+  Ustadam                                                                                                 Lahore, PK
+    – Delivered Python workshops under a 3-month internship program, training over 60 students in advanced concepts.
+    – Guided interns in developing real-world projects using Django, REST APIs, and data analysis tools, achieving a
+       75% project completion rate.
+
+Projects
+  Elevatr – Job Application Tracker | Django, NLP, MySQL, JS, REST API, RapidAPI
+    – Developed a Django-based application to manage and visualize job applications with role tagging.
+    – Implemented user authentication, ATS-based resume scoring, NLP-powered job suggestions, and a live job feed.
+  Askyla – AI-Powered Mental Health Companion | OpenAI API, Rust, Tailwind CSS, JS
+    – Built an AI-driven web application offering emotional support through personalized chat interactions.
+    – Integrated OpenAI’s API to generate empathetic, context-aware responses for users facing mental health challenges.
+
+
+Community Experience
+  Founder & Lead                                                                                  Feb 2023 – Present
+  Ultimate Tech Crew (UTC)
+     – Built a 10,000+ member community bridging academia and industry in Lahore.
+     – Partnered with 50+ companies and hosted 30+ events including tech summits and bootcamps.
+
+Technical Skills
+  Languages: Python, SQL, PostgreSQL, JavaScript, C++, C#
+  Frameworks & Libraries: Django, Angular, Node.js, FastAPI, Pandas, NumPy, scikit-learn
+  Tools: Git, Docker, GitHub Actions, Postman, Linux, VS Code
+
+Non Technical Skills
+Code Documentation, Strategic Thinking, Communication, Remote Teamwork, Problem Solving, Adaptability
+

@@ -23,6 +23,7 @@ export function applyLlmPatch(
     ...resume,
     contact: { ...resume.contact, links: [...resume.contact.links] },
     skills: [...resume.skills],
+    softSkills: [...(resume.softSkills ?? [])],
     skillGroups: resume.skillGroups.map((g) => ({
       category: g.category,
       items: [...g.items],

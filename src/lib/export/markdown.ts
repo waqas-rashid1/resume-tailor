@@ -16,7 +16,7 @@ export function resumeToMarkdown(resume: ParsedResume | TailoredResume): string 
   lines.push("");
 
   if (resume.summary.trim()) {
-    lines.push("## Summary");
+    lines.push("## Profile Summary");
     lines.push(resume.summary.trim());
     lines.push("");
   }
@@ -62,6 +62,12 @@ export function resumeToMarkdown(resume: ParsedResume | TailoredResume): string 
   } else if (resume.skills.length) {
     lines.push("## Skills");
     lines.push(resume.skills.join(", "));
+    lines.push("");
+  }
+
+  if (resume.softSkills?.length) {
+    lines.push("## Soft Skills");
+    lines.push(resume.softSkills.join(", "));
     lines.push("");
   }
 

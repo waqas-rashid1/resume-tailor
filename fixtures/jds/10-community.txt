@@ -1,0 +1,15 @@
+Position: Community Programs Coordinator
+Org: CivicStack Foundation (nonprofit tech education)
+
+Mission: Grow peer learning communities that help early-career developers land first roles.
+
+Day-to-day
+- Plan monthly meetups, workshops, and a quarterly summit (speakers, venues, sponsors)
+- Manage Discord/Slack moderation guidelines and volunteer schedules
+- Track attendance, NPS, and placement outcomes in Airtable / Notion
+- Draft partner outreach emails and sponsorship one-pagers
+- Coordinate with university clubs and local employers for hiring panels
+
+Skills we need
+Event logistics, stakeholder communication, content calendars, Google Workspace, basic Canva
+Passion for inclusive tech communities; 1–3 years program or community experience preferred

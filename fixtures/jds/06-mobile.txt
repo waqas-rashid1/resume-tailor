@@ -1,0 +1,12 @@
+Hiring: React Native Engineer — ParcelGo Logistics
+Ship driver and merchant apps used for last-mile routing.
+
+What you’ll do
+- Feature work in React Native (new architecture) + TypeScript
+- Integrate maps, push notifications, offline sync, and secure storage
+- Work with native modules when needed (iOS/Android)
+- Improve crash-free sessions with Sentry and release trains via EAS
+- Pair with backend on GraphQL schema changes
+
+Need: shipped RN apps, Redux or Zustand, REST/GraphQL, App Store/Play release experience
+Nice: Kotlin/Swift familiarity, Bluetooth peripherals, performance profiling

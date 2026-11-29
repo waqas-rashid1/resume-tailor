@@ -13,7 +13,7 @@ export function ModelStatus({ status, onLoad }: Props) {
   const ready = status.state === "ready";
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="rt-panel rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold">On-device AI model</p>
@@ -26,7 +26,7 @@ export function ModelStatus({ status, onLoad }: Props) {
             type="button"
             onClick={onLoad}
             disabled={loading}
-            className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm transition hover:bg-[var(--surface-2)] disabled:opacity-50"
+            className="rounded-full border border-[var(--border)] bg-[var(--surface-solid)] px-3.5 py-1.5 text-sm font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-50"
           >
             {loading ? "Loading…" : "Load model now"}
           </button>

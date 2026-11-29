@@ -1,0 +1,55 @@
+                                             M. Waqas Rashid
+                  waqasghani13@gmail.com | linkedin.com/in/waqas-rashid1 | github.com/waqasrashid
+
+Profile Summary
+• Tech community builder and entrepreneur with 2+ years of experience in leading national-scale events, managing
+  multi-disciplinary teams, and launching digital products. Founder of SincSol, providing custom software solutions.
+  Proven ability in strategic planning, event execution, and fostering collaborations across academia and industry.
+  Passionate about innovation, mentorship, and enabling tech ecosystems.
+
+Experience
+• Founder & CEO                                                                                             Apr 2024 – Apr 2025
+  SincSol                                                                                                           Lahore, PK
+   – Founded a custom software solution company focused on delivering scalable web platforms and digital products.
+   – Launched 2 SaaS products: ExamAnalyzer and CF2 (Carbon Footprint Calculator), attracting initial paid users.
+   – Built and led a cross-functional team of 15, generating revenue within first 3 months of operations.
+
+• COO & Community Manager                                                                                   Jan 2024 – Apr 2025
+  Ustadam                                                                                                               Remote
+   – Oversaw Ustadam LMS launch across 3 institutions with 300+ students onboarded.
+   – Led ExamAnalyzer development, adopted by 30+ educators for digital exam analysis.
+   – Managed strategic partnerships, marketing campaigns, and platform outreach.
+
+• Founder & Lead                                                                                              Feb 2023 – Present
+  Ultimate Tech Crew (UTC)                                                                                          Lahore, PK
+   – Orchestrated 25+ tech events, engaging 5500+ participants and driving 7000+ registrations.
+   – Led a team of 30+ volunteers and curated sessions featuring 60+ expert speakers.
+   – Built partnerships with 45+ industry partners and 180+ community organizations.
+
+• Co-Organizer                                                                                               Jul 2023 – Mar 2024
+  AWS Community Day — AWS Community Pakistan                                                                         Lahore, PK
+   – Co-organized AWS Community Day 2024, uniting 1200+ cloud professionals.
+   – Led 20-member volunteer team across event ops, speaker handling, and logistics.
+   – Secured sponsorships and built collaborations with 10+ companies and communities.
+
+• Event Director Team                                                                                                  Jan 2024
+  Future Fest 2024 & Shopping Festival                                                                               Lahore, PK
+   – Supervised volunteer teams ensuring smooth execution of a national-scale tech and business festival.
+   – Managed on-ground coordination for 40+ stalls and exhibitor setups.
+   – Provided operational support across multiple zones visited by 10,000+ attendees.
+
+Education
+• BSc. Computer Science                                                                                     Nov 2021 – May 2025
+  University of Engineering and Technology                                                                           Lahore, PK
+   – CGPA: 3.1 / 4.0
+
+Core Skills
+  Program Management: Event Planning, Team Leadership, Stakeholder Coordination, Strategic Partnerships, Scheduling,
+  Reporting
+  Community Building: Tech Events, Public Speaking, Networking, Cross-Community Collaboration
+  Product Leadership: MVP Planning, Feedback Integration, Launch Strategies
+
+Additional Skills
+  Technical: Python, JavaScript, React, Node.js, Django, SQL, Git, Firebase, Tailwind CSS
+  Tools: Canva, Notion, Trello, Postman, Google Workspace, Microsoft Office
+

@@ -1,0 +1,54 @@
+                                       Waqas Rashid
+       +92 334 8076605 | waqasghani13@gmail.com | linkedin.com/in/waqas-rashid1 | github.com/waqas-rashid1
+
+Profile Summary
+ Fresh Computer Science graduate driven by curiosity and creativity, with a strong track record of turning
+ ideas into real, meaningful products. Passionate about solving problems that matter and growing through
+ collaboration, innovation, and impact.
+
+Education
+ BSc. Computer Science                                                                        Nov 2021 – May 2025
+ University of Engineering and Technology                                                         Lahore, PK
+   – CGPA: 3.086/4.0
+   – Core Courses: Programming Fundamentals, Object Oriented Programming, Data Structures and Algorithms,
+      Database Systems, Mobile App Development, Artificial Intelligence
+
+Experience
+ Freelance Full Stack Developer                                                                  Apr 2022 – Present
+ Self Employed — Fiverr                                                                                   Lahore, PK
+   – Delivered full-stack projects using Django, React, Node.js, PHP, Java, Python, Flutter, Firebase, MySQL
+     and PostgreSQL, achieving 95%+ client satisfaction.
+   – Built custom desktop applications in C# (WinForms) to streamline business workflows.
+   – Integrated third-party APIs into client platforms, enhancing functionality and reducing development time.
+ MERN Stack Instructor                                                                         Sep 2023 – Aug 2024
+ Ustadam                                                                                                  Lahore, PK
+   – Mentored 70+ students in developing real-world web applications, resulting in 3+ successfully deployed products
+      and 8 internship placements.
+   – Introduced cross-platform development using Angular, improving code reusability by 40%.
+
+Projects
+ FoodBear – Food Delivery Mobile App | Flutter, Firebase, Provider, REST API
+   – Built a full-featured Flutter food delivery app with order tracking and location-based search.
+   – Integrated Firebase Auth for user login, restaurant listings, and order storage.
+   – Implemented clean UI with Provider for state management and smooth UX across Android & iOS.
+ Tourism Management App | FlutterFlow, Firebase, UX Design
+   – Built a cross-platform tourism management platform enabling users to plan trips, manage bookings, and discover
+     destinations with an interactive UI.
+   – Leveraged FlutterFlow’s visual development for rapid iteration and created reusable components for scalability and
+     maintainability.
+
+ Community Experience
+
+   Founder & Lead                                                                                   Feb 2023 – Present
+   Ultimate Tech Crew (UTC)
+     ∗ Built a 10,000+ member community bridging academia and industry in Lahore.
+     ∗ Partnered with 50+ companies and hosted 30+ events including tech summits and bootcamps.
+
+ Technical Skills
+   Languages: Dart, Python, JavaScript, Java, SQL, C++, C#
+   Frameworks & Libraries: Flutter, Firebase, Django, React, Node.js, FastAPI
+   Tools: Git, Postman, VS Code, GitHub, Figma, Android Studio, Linux
+
+ Non Technical Skills
+ Documentation, Strategy, Communication, Collaboration, Management, Adaptability
+

@@ -1,0 +1,17 @@
+Company: Northline Commerce (Series B SaaS)
+Role: Senior Billing Specialist
+
+About the role
+Own quote-to-cash hygiene across Salesforce, Zuora, and NetSuite. You will reconcile ARR, investigate chargebacks, and partner with Finance on month-end close under SOX-lite controls.
+
+Responsibilities
+- Run weekly billing exception queues; resolve invoice disputes within SLA
+- Build Google Sheets dashboards for deferred revenue and churn flags
+- Maintain product catalog pricing and usage-based rating rules in Zuora
+- Support collections handoffs and dunning playbooks with Account Managers
+- Document process controls for audit readiness
+
+Requirements
+- 2+ years in billing, AR, or RevOps
+- Hands-on Salesforce and Excel/Sheets
+- Comfort with ERP exports and account reconciliation

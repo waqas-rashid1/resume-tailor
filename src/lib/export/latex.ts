@@ -135,7 +135,7 @@ export function resumeToJakeLatex(
 
   if (resume.summary.trim()) {
     parts.push("%-----------SUMMARY-----------");
-    parts.push("\\section{Summary}");
+    parts.push("\\section{Profile Summary}");
     parts.push(`${esc(resume.summary.trim())} \\\\`);
     parts.push("");
   }
@@ -219,6 +219,13 @@ export function resumeToJakeLatex(
     }
     parts.push("    }}");
     parts.push(" \\end{itemize}");
+    parts.push("");
+  }
+
+  if (resume.softSkills?.length) {
+    parts.push("%-----------SOFT SKILLS-----------");
+    parts.push("\\section{Soft Skills}");
+    parts.push(`${esc(resume.softSkills.join(", "))} \\\\`);
     parts.push("");
   }
 

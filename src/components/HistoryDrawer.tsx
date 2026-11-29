@@ -29,9 +29,11 @@ export function HistoryDrawer({
         aria-label="Close history"
         onClick={onClose}
       />
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--background)] shadow-xl">
+      <aside className="flex h-full w-full max-w-md flex-col border-l border-[var(--border)] bg-[var(--surface-solid)] shadow-[var(--shadow-lift)] backdrop-blur-xl">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-          <h2 className="font-semibold">Local history</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight">
+            Local history
+          </h2>
           <div className="flex gap-2">
             {entries.length > 0 && (
               <button
@@ -44,7 +46,7 @@ export function HistoryDrawer({
             )}
             <button
               type="button"
-              className="rounded-lg border border-[var(--border)] px-2 py-1 text-sm"
+              className="rounded-full border border-[var(--border)] px-3 py-1 text-sm font-medium hover:border-[var(--accent)] hover:text-[var(--accent)]"
               onClick={onClose}
             >
               Close

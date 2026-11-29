@@ -1,0 +1,72 @@
+                        Muhammad Waqas Rashid
+                        CS Junior at UET Lahore
+                        Tech enthusiast, entrepreneur, and dedicated community builder with the goal of enhancing student
+                        engagement. Eager to collaborate with educational institutions, like-minded individuals, and tech
+                        companies to foster meaningful connections and improve the student experience.
+
+
+
+     waqasghani13@gmail.com                                               03348076605
+
+     Lahore, Pakistan                                                     waqas-rashid.000webhostapp.com/
+
+     linkedin.com/in/waqas-aly07                                          github.com/WaqasAly
+
+
+EDUCATION                                                             SKILLS
+Bachelors in Computer Science                                           Problem Solving         Cross-Team Collaboration
+University of Engineering and Technology,
+Lahore                                                                  Project Management           Critical Thinking
+11/2021 - Present,                               Lahore, Pakistan
+                                                                        Leadership        Relationship Building
+
+
+
+WORK EXPERIENCE
+                                                                      COMMUNITY EXPERIENCE
+Generative AI Intern
+Startup Product                                                       Founder and Lead at Ultimate Tech Crew
+                                                                      (02/2023 - Present)
+07/2023 - 09/2023,                                Virtual, Canada
+                                                                        Committed to connecting academia and industry, achieving a target
+Achievements/Tasks                                                      of 10,000+ students in Lahore by connecting them with 50+
+  Improved startup concept viability by 80% through cross-              companies in Pakistan.
+  functional collaboration.                                             Organized 25+ events gathering 7000+ students and professionals
+                                                                        both online and onsite.
+  Harnessed AI libraries, ChatGPT API and Node.js.
+  Participated in learning sessions on pitching the startup idea.     Event Director Team at FutureFest (12/2023 - 01/2023)
+                                                                        Led diverse teams as part of the Event Director Team on Event Day.
+                                                                        Oversaw aspects such as Registrations, Podcasts, Masterclasses,
+Instructor                                                              and VIP Lounge security.
+University of Engineering and Technology,                               Coordinated team activities to ensure seamless event execution.
+Lahore                                                                  Actively communicated with speakers, contributors, and creators to
+06/2023 - 08/2023,                                                      provide updates on event activities.
+
+Achievements/Tasks                                                    Co-Organizer AWS Community Day Pakistan 2023
+  Delivered MEAN Stack workshops during internship.                   (08/2023 - 03/2024)
+  Provided mentorship to over 70 students.                              Led the team and successfully gathered 1300+ cloud enthusiast
+                                                                        professionals and students with the organizer.
+  Facilitated project development in diverse sectors.                   Cultivated partnerships and collaborations to increase engagement
+                                                                        among students and professionals.
+DevOps Intern
+                                                                      Assistant Web Dev Team of UET Tribune
+Bytewise Ltd.                                                         (04/2023 - 12/2023)
+03/2023 - 07/2023,                                                      Organized multiple workshops on Web Development within the
+Achievements/Tasks                                                      campus.
+  Acquired understanding of DevOps culture.                             Leading the development of the society's website.
+                                                                        Providing mentorship to a team of 60 individuals.
+  Gained familiarity with DevOps methodologies.
+  Repo Link: https://github.com/WaqasAly/DevOps.git.
+
+COO                                                                   HONORS & AWARDS
+Ustadam                                                               Winner of Bug Bounty Competition (12/2022)
+09/2023 - Present,                                                    Won a debugging competition along with my teammate, outperforming
+Website: ustadam.org                                                  60 other students.
+Achievements/Tasks
+                                                                      Winner of Problem Solving Competition (12/2022)
+  Organized courses for student skill development.                    Secured victory in a problem-solving coding competition, surpassing over
+  Facilitated hands-on workshops for technical skill                  40 students.
+  enhancement.
+  Played a key role in product development and marketing
+  execution.
+

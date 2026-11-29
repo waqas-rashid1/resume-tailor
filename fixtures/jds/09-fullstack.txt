@@ -1,0 +1,17 @@
+Opportunity: “Full-stackish” Product Engineer @ Acme (stealth)
+
+We don’t hire titles; we hire owners. You’ll wear many hats across a semi-greenfield surface.
+
+Expectations
+1) Ship weekly; demos > decks
+2) Comfortable reading other people’s half-finished PRs
+3) Can explain tradeoffs without jargon Olympics
+4) Willing to touch TypeScript frontends AND a Django/Postgres backend
+5) Security mindset: least privilege, secrets hygiene
+
+Anti-requirements
+- We are NOT looking for pure research scientists
+- Please do not apply if you only want to fine-tune LLMs all day
+
+Keywords that matter: React, Next.js, Django, Postgres, Docker, observability
+Compensation: competitive / equity / remote-friendly

@@ -16,7 +16,7 @@ export function PastePanel({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium tracking-wide text-[var(--muted)]">
+        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
           Your resume
         </span>
         <textarea
@@ -44,18 +44,18 @@ EDUCATION
 BS Computer Science (2018 – 2022)
 State University, City
 `}
-          className="min-h-64 flex-1 resize-y rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 font-mono text-sm leading-relaxed text-[var(--foreground)] outline-none ring-[var(--accent)] placeholder:text-[var(--muted)] focus:ring-2"
+          className="min-h-72 flex-1 resize-y rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-4 font-mono text-sm leading-relaxed text-[var(--foreground)] shadow-[var(--shadow-lift)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
         />
       </label>
       <label className="flex flex-col gap-2">
-        <span className="text-sm font-medium tracking-wide text-[var(--muted)]">
+        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
           Job description
         </span>
         <textarea
           value={jdText}
           onChange={(e) => onJdChange(e.target.value)}
           placeholder="Paste the full job description here…"
-          className="min-h-64 flex-1 resize-y rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 font-mono text-sm leading-relaxed text-[var(--foreground)] outline-none ring-[var(--accent)] placeholder:text-[var(--muted)] focus:ring-2"
+          className="min-h-72 flex-1 resize-y rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-4 font-mono text-sm leading-relaxed text-[var(--foreground)] shadow-[var(--shadow-lift)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
         />
       </label>
     </div>

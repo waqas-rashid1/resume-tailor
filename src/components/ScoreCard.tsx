@@ -10,7 +10,7 @@ type Props = {
 export function ScoreCard({ ats, beforeAts }: Props) {
   if (!ats) {
     return (
-      <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-5 text-sm text-[var(--muted)]">
+      <div className="rt-panel rounded-2xl border-dashed p-5 text-sm text-[var(--muted)]">
         Paste a resume and job description, then analyze to see your ATS match
         score.
       </div>
@@ -27,11 +27,15 @@ export function ScoreCard({ ats, beforeAts }: Props) {
         : "text-rose-600 dark:text-rose-400";
 
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5">
+    <div className="rt-panel rounded-2xl p-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[var(--muted)]">ATS match (after)</p>
-          <p className={`mt-1 text-4xl font-semibold tracking-tight ${color}`}>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            ATS match
+          </p>
+          <p
+            className={`mt-1 font-[family-name:var(--font-display)] text-5xl font-bold tracking-tight ${color}`}
+          >
             {ats.score}%
           </p>
           {beforeAts ? (
@@ -45,9 +49,9 @@ export function ScoreCard({ ats, beforeAts }: Props) {
           <p>{ats.gaps.length} gaps</p>
         </div>
       </div>
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--surface-2)]">
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)]">
         <div
-          className="h-full rounded-full bg-[var(--accent)] transition-all"
+          className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] transition-all"
           style={{ width: `${Math.min(100, Math.max(0, ats.score))}%` }}
         />
       </div>

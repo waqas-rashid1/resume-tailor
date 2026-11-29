@@ -1,0 +1,13 @@
+Role: AI Data Annotator
+Company: LabelCraft Labs
+
+Responsibilities
+- Log into the remote annotation platform and complete assigned labeling tasks daily
+- Categorize text, highlight entities, and evaluate AI-generated responses against guidelines
+- Follow labeling guidelines and maintain consistency across batches
+- Flag ambiguous examples and escalate edge cases to reviewers
+- Meet weekly throughput targets while protecting label quality
+
+Requirements
+Attention to detail, clear written English, comfort with web tools, remote teamwork
+Nice: prior NLP or content moderation experience

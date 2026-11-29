@@ -1,0 +1,14 @@
+Role: Business Analyst / Product Owner
+Team: Platform Delivery — Meridian Health Ops
+
+This is not an engineering role. You will translate stakeholder needs into scoped delivery.
+
+Responsibilities
+- Elicit requirements and write user stories with clear acceptance criteria
+- Maintain the product roadmap and prioritize the backlog in Jira
+- Facilitate sprint planning, UAT, and stakeholder demos
+- Define KPI dashboards and track adoption after each release
+- Manage scope changes without derailing delivery
+
+Requirements: 3+ years as BA, PO, or technical project manager; strong written communication
+Tools: Jira, Confluence, Figma (read), Google Sheets

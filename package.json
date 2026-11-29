@@ -6,11 +6,14 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --tsconfig tsconfig.json scripts/smoke-domains.ts",
+    "test:deep": "tsx --tsconfig tsconfig.json scripts/deep-paths.ts"
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.89",
     "idb": "^8.0.4",
+    "jspdf": "^4.2.1",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -24,6 +27,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

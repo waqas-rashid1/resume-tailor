@@ -9,11 +9,13 @@ import type {
 const SECTION_ALIASES: Record<string, string> = {
   summary: "summary",
   profile: "summary",
+  "profile summary": "summary",
   "professional summary": "summary",
   "about me": "summary",
   objective: "summary",
   skills: "skills",
   "technical skills": "skills",
+  "core skills": "skills",
   "core competencies": "skills",
   technologies: "skills",
   "tech stack": "skills",
@@ -27,10 +29,17 @@ const SECTION_ALIASES: Record<string, string> = {
   projects: "projects",
   certifications: "certifications",
   awards: "awards",
+  "honors & awards": "awards",
   languages: "languages",
   publications: "publications",
   "volunteer work": "volunteer",
   volunteer: "volunteer",
+  "community experience": "community",
+  community: "community",
+  "soft skills": "soft_skills",
+  "non technical skills": "soft_skills",
+  "non-technical skills": "soft_skills",
+  "additional skills": "skills",
 };
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
@@ -198,11 +207,16 @@ function parseContact(headerBlock: string): ContactInfo {
 }
 
 function isBullet(line: string): boolean {
-  return /^[-*•●▪]/.test(line) || /^\d+\.\s+/.test(line);
+  // Jake PDFs often use en/em dashes (–/—) as bullets, not ASCII hyphen
+  return /^[-*•●▪–—]/.test(line.trim()) || /^\d+\.\s+/.test(line.trim());
 }
 
 function stripBullet(line: string): string {
-  return line.replace(/^[-*•●▪]\s*/, "").replace(/^\d+\.\s+/, "").trim();
+  return line
+    .trim()
+    .replace(/^[-*•●▪–—]\s*/, "")
+    .replace(/^\d+\.\s+/, "")
+    .trim();
 }
 
 function isDateOnlyLine(line: string): boolean {
@@ -222,14 +236,19 @@ function looksLikeCompanyLine(line: string): boolean {
 }
 
 function splitCompanyLocation(line: string): { company: string; location: string } {
+  // Jake layout: "Self Employed — Fiverr          Lahore, PK"
+  const jake = line.split(/\s{2,}/).map((p) => p.trim()).filter(Boolean);
+  if (jake.length >= 2 && jake[0]!.length < 70) {
+    return { company: jake[0]!, location: jake.slice(1).join(", ") };
+  }
   const parts = line.split(",").map((p) => p.trim()).filter(Boolean);
   if (parts.length >= 2) {
     return {
-      company: parts[0],
+      company: parts[0]!,
       location: parts.slice(1).join(", "),
     };
   }
-  return { company: line, location: "" };
+  return { company: line.replace(/\s{2,}/g, " ").trim(), location: "" };
 }
 
 function parseExperience(body: string): ExperienceRole[] {
@@ -360,6 +379,7 @@ function parseExperience(body: string): ExperienceRole[] {
           .replace(inlineDate[0], "")
           .replace(/\(\s*\)/g, "")
           .replace(/[|·•\-–—,/]+$/g, "")
+          .replace(/\s{2,}/g, " ")
           .trim();
       }
 
@@ -383,6 +403,16 @@ function parseExperience(body: string): ExperienceRole[] {
       }
 
       const next = lines[i + 1]?.trim() ?? "";
+      // Jake: company left, location right-aligned with spaces
+      if (!company && next && !isBullet(next) && !isDateOnlyLine(next) && !DATE_RANGE_RE.test(next)) {
+        const jakeCo = next.split(/\s{2,}/).map((p) => p.trim()).filter(Boolean);
+        if (jakeCo.length >= 1 && jakeCo[0]!.length < 60 && !looksLikeNewRoleTitle(next, lines.slice(i + 1))) {
+          company = jakeCo[0]!;
+          if (jakeCo.length >= 2) location = jakeCo.slice(1).join(", ");
+          i += 1; // consume company line
+          expectingCompany = false;
+        }
+      }
       if (!dates && next && isDateOnlyLine(next)) {
         dates = next;
         expectingCompany = true;
@@ -427,14 +457,16 @@ function parseExperience(body: string): ExperienceRole[] {
 function looksLikeNewRoleTitle(line: string, upcoming: string[]): boolean {
   if (!line || isBullet(line) || isDateOnlyLine(line)) return false;
   if (/^technologies used/i.test(line)) return false;
-  if (line.length > 90) return false;
-  if (line.endsWith(".") && line.length > 40) return false;
+  // Jake PDFs pad titles with spaces before right-aligned dates — measure compact length
+  const compact = line.replace(/\s{2,}/g, " ").trim();
+  if (compact.length > 100) return false;
+  if (compact.endsWith(".") && compact.length > 40) return false;
 
   const next = upcoming.find((l, idx) => idx > 0 && l.trim())?.trim() ?? "";
   // Classic Jake/stack layout: Title \n Dates \n Company
   if (next && isDateOnlyLine(next)) return true;
-  // Title with inline dates
-  if (DATE_RANGE_RE.test(line) && line.length < 100) return true;
+  // Title with inline dates (incl. Jake right-aligned dates after spaces)
+  if (DATE_RANGE_RE.test(line) && compact.length < 110) return true;
   // Job-title-ish words
   if (
     /engineer|developer|specialist|manager|analyst|architect|intern|consultant|evaluator|lead|scientist|director/i.test(
@@ -545,6 +577,7 @@ export function parseResume(text: string): ParsedResume {
       summary: "",
       skillGroups: [],
       skills: [],
+      softSkills: [],
       experience: parseExperience(normalized),
       education: [],
       otherSections: [],
@@ -557,6 +590,7 @@ export function parseResume(text: string): ParsedResume {
   );
   let summary = "";
   let skillGroups: SkillGroup[] = [];
+  let softSkills: string[] = [];
   let experience: ExperienceRole[] = [];
   let education: EducationEntry[] = [];
   const otherSections: { heading: string; body: string }[] = [];
@@ -570,11 +604,23 @@ export function parseResume(text: string): ParsedResume {
       case "skills":
         skillGroups = parseSkillGroups(body);
         break;
+      case "soft_skills":
+        softSkills = body
+          .split(/[,•\n]/)
+          .map((s) => s.replace(/^[-–—]\s*/, "").trim())
+          .filter((s) => s.length > 1 && s.length < 60);
+        break;
       case "experience":
         experience = parseExperience(body);
         break;
       case "education":
         education = parseEducation(body);
+        break;
+      case "community":
+        otherSections.push({ heading: "Community Experience", body });
+        break;
+      case "projects":
+        otherSections.push({ heading: "Projects", body });
         break;
       default:
         otherSections.push({ heading: section.heading, body });
@@ -586,6 +632,7 @@ export function parseResume(text: string): ParsedResume {
     summary,
     skillGroups,
     skills: flattenSkills(skillGroups),
+    softSkills,
     experience,
     education,
     otherSections,

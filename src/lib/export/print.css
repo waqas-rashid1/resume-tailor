@@ -31,3 +31,58 @@
   font-family: "Times New Roman", Times, Georgia, serif;
   background: #fff;
 }
+
+/* Screen-only page guides matching PDF Letter (8.5×11in) / A4 (210×297mm) + 0.5in margins */
+.rt-page-guide {
+  overflow: auto;
+}
+
+.rt-page-sheet {
+  box-sizing: border-box;
+  position: relative;
+  min-height: 11in;
+  width: 8.5in;
+  max-width: 100%;
+}
+
+.rt-page-letter .rt-page-sheet {
+  width: 8.5in;
+  min-height: 11in;
+}
+
+.rt-page-a4 .rt-page-sheet {
+  width: 210mm;
+  min-height: 297mm;
+}
+
+.rt-page-sheet::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0.5in;
+  border: 1px dashed rgba(26, 107, 255, 0.35);
+  border-radius: 2px;
+}
+
+.rt-page-guide::before {
+  content: "PDF page edge · dashed = content margin (0.5in)";
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+@media (max-width: 640px) {
+  .rt-page-sheet {
+    width: 100% !important;
+    min-height: auto;
+    padding: 1rem !important;
+  }
+
+  .rt-page-sheet::after {
+    display: none;
+  }
+}

@@ -7,7 +7,7 @@ import {
   downloadMarkdown,
   resumeToMarkdown,
 } from "@/lib/export/markdown";
-import { printCleanResume } from "@/lib/export/printResume";
+import { downloadResumePdf } from "@/lib/export/printResume";
 import type { TailoredResume } from "@/lib/types/resume";
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
 
 export function ExportBar({ tailored, onSaved }: Props) {
   const [toast, setToast] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   if (!tailored) return null;
 
@@ -28,28 +29,35 @@ export function ExportBar({ tailored, onSaved }: Props) {
 
   const flash = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 2200);
+    window.setTimeout(() => setToast(null), 2800);
   };
 
+  const secondaryBtn =
+    "rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]";
+
   return (
-    <div className="no-print flex flex-wrap items-center gap-2">
+    <div className="no-print sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--background)]/90 px-3 py-2.5 shadow-[var(--shadow-lift)] backdrop-blur-xl">
       <button
         type="button"
-        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:opacity-90"
-        onClick={() => {
+        disabled={pdfBusy}
+        className="rt-cta rounded-full px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+        onClick={async () => {
+          setPdfBusy(true);
           try {
-            printCleanResume(tailored);
-            flash("Print dialog opened — save as PDF (disable headers/footers)");
+            await downloadResumePdf(tailored);
+            flash("PDF downloaded (no browser date/URL headers)");
           } catch (err) {
-            flash(err instanceof Error ? err.message : "Print failed");
+            flash(err instanceof Error ? err.message : "PDF export failed");
+          } finally {
+            setPdfBusy(false);
           }
         }}
       >
-        Print / Save PDF
+        {pdfBusy ? "Building PDF…" : "Download PDF"}
       </button>
       <button
         type="button"
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
+        className={secondaryBtn}
         onClick={async () => {
           const ok = await copyText(tex);
           flash(ok ? "Jake’s Resume .tex copied" : "Copy failed");
@@ -59,7 +67,7 @@ export function ExportBar({ tailored, onSaved }: Props) {
       </button>
       <button
         type="button"
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
+        className={secondaryBtn}
         onClick={() => {
           downloadLatex(`${slug}-jake-resume.tex`, tex);
           flash("Downloaded .tex — open in Overleaf");
@@ -69,7 +77,7 @@ export function ExportBar({ tailored, onSaved }: Props) {
       </button>
       <button
         type="button"
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
+        className={secondaryBtn}
         onClick={() => {
           downloadMarkdown(`${slug}-tailored.md`, md);
           flash("Markdown downloaded");
@@ -79,7 +87,7 @@ export function ExportBar({ tailored, onSaved }: Props) {
       </button>
       <button
         type="button"
-        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--surface-2)]"
+        className={secondaryBtn}
         onClick={() => {
           onSaved?.(md);
           flash("Saved to history");
